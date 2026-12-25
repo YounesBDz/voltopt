@@ -1,0 +1,74 @@
+name: Release VoltOpt (Verified Build)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  build-windows:
+    name: Build Windows x86_64
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Run Clippy
+        working-directory: src-tauri
+        run: cargo clippy -- -D warnings
+
+      - name: Build Release Binary
+        working-directory: src-tauri
+        run: cargo build --release
+
+      - name: Package Portable ZIP & SHA-256 Checksums
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          if (-not $tag.StartsWith("v")) { $tag = "v2.1.2" }
+          New-Item -ItemType Directory -Path release-assets -Force | Out-Null
+          $exe = "src-tauri/target/release/voltopt.exe"
+          $zip = "release-assets/VoltOpt-$tag-Universal.zip"
+          Copy-Item $exe "release-assets/voltopt.exe"
+          Compress-Archive -Path $exe -DestinationPath $zip -Force
+          $h1 = (Get-FileHash "release-assets/voltopt.exe" -Algorithm SHA256).Hash.ToLower()
+          $h2 = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          @(
+            "$h1  voltopt.exe",
+            "$h2  VoltOpt-$tag-Universal.zip"
+          ) | Set-Content -Path "release-assets/SHA256SUMS.txt" -Encoding ASCII
+
+      - name: Attest Build Provenance (Verified Build)
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            release-assets/voltopt.exe
+            release-assets/VoltOpt-*-Universal.zip
+            release-assets/SHA256SUMS.txt
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "VoltOpt ${{ github.ref_name }} (Verified Universal Offline Build)"
+          generate_release_notes: true
+          files: |
+            release-assets/voltopt.exe
+            release-assets/VoltOpt-*-Universal.zip
+            release-assets/SHA256SUMS.txt

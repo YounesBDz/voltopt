@@ -15,7 +15,7 @@ Auto-detects any laptop brand, CPU (Intel / AMD), and GPU (NVIDIA / AMD / Intel)
   <img src="assets/get-it-on-github.svg" height="54" alt="Get it on GitHub Releases" />
 </a>
 &nbsp;&nbsp;
-<a href="https://github.com/YounesBDz/voltopt/releases/download/v2.1.1/VoltOpt-v2.1.1-Universal.zip">
+<a href="https://github.com/YounesBDz/voltopt/releases/latest">
   <img src="assets/download-zip.svg" height="54" alt="Download Portable VoltOpt ZIP" />
 </a>
 
@@ -27,7 +27,7 @@ Auto-detects any laptop brand, CPU (Intel / AMD), and GPU (NVIDIA / AMD / Intel)
 ![Mode: 100% Offline](https://img.shields.io/badge/mode-100%25%20Offline-10B981?style=flat&logo=lightning&logoColor=white&labelColor=2d2d2d)
 [![License: MIT](https://img.shields.io/badge/license-MIT-3B82F6?style=flat&logo=opensourceinitiative&logoColor=white&labelColor=2d2d2d)](LICENSE)
 
-[![Release: v2.1.1](https://img.shields.io/badge/release-v2.1.1-F59E0B?style=flat&logo=github&logoColor=white&labelColor=2d2d2d)](https://github.com/YounesBDz/voltopt/releases/tag/v2.1.1)
+[![Release: v2.1.2](https://img.shields.io/badge/release-v2.1.2-F59E0B?style=flat&logo=github&logoColor=white&labelColor=2d2d2d)](https://github.com/YounesBDz/voltopt/releases/latest)
 [![Stars](https://img.shields.io/github/stars/YounesBDz/voltopt?style=flat&color=7C3AED&labelColor=2d2d2d)](https://github.com/YounesBDz/voltopt/stargazers)
 [![Downloads](https://img.shields.io/github/downloads/YounesBDz/voltopt/total?style=flat&color=10B981&labelColor=2d2d2d)](https://github.com/YounesBDz/voltopt/releases)
 
