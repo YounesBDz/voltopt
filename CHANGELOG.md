@@ -2,6 +2,11 @@
 
 All notable changes to **VoltOpt** are documented here.
 
+## [v2.1.3] — Root Cargo Workspace & Clean Universal Scope
+
+- Added root `Cargo.toml` workspace (`members = ["src-tauri"]`) and root `Cargo.lock` so `cargo-deny`, Dependabot, and `cargo build --release` work directly from the repository root.
+- Removed third-party VPN (`HmaProVpn` / `HMA VPN Emergency Update`) entries from `optimizer.rs` so VoltOpt never alters unrelated third-party VPN services.
+
 ## [v2.1.2] — Verified Build Release
 
 - Added `.github/workflows/release.yml` with `actions/attest-build-provenance` for GitHub Actions Verified Builds and automatic `SHA256SUMS.txt` generation.

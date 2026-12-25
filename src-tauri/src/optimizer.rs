@@ -122,7 +122,6 @@ const MANUAL_OPTIONAL_SERVICES: &[&str] = &[
     "LGHUBUpdaterService",
     "logi_lamparray_service",
     "Razer Game Manager Service 3",
-    "HmaProVpn",
     "PresentMonSharedService",
 ];
 
@@ -610,7 +609,7 @@ pub fn apply_gaming_optimizations(
     }
     if opts.bloat_and_errors {
         run_id("bloat_cleanup", true);
-        // Clean orphaned Event 7000 missing .sys drivers too
+        // Clean orphaned Event 7000 missing .sys drivers
         let _ = run_powershell(r#"
 $ErrorActionPreference='SilentlyContinue'
 Get-WinEvent -FilterHashtable @{ LogName='System'; Id=7000; StartTime=(Get-Date).AddDays(-7) } -MaxEvents 25 | ForEach-Object {
@@ -625,7 +624,6 @@ Get-WinEvent -FilterHashtable @{ LogName='System'; Id=7000; StartTime=(Get-Date)
     }
   }
 }
-Get-ScheduledTask -TaskName 'HMA VPN Emergency Update' | ForEach-Object { $_ | Disable-ScheduledTask | Out-Null }
 "#);
     }
     if opts.disable_vbs {

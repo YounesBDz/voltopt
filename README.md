@@ -27,7 +27,7 @@ Auto-detects any laptop brand, CPU (Intel / AMD), and GPU (NVIDIA / AMD / Intel)
 ![Mode: 100% Offline](https://img.shields.io/badge/mode-100%25%20Offline-10B981?style=flat&logo=lightning&logoColor=white&labelColor=2d2d2d)
 [![License: MIT](https://img.shields.io/badge/license-MIT-3B82F6?style=flat&logo=opensourceinitiative&logoColor=white&labelColor=2d2d2d)](LICENSE)
 
-[![Release: v2.1.2](https://img.shields.io/badge/release-v2.1.2-F59E0B?style=flat&logo=github&logoColor=white&labelColor=2d2d2d)](https://github.com/YounesBDz/voltopt/releases/latest)
+[![Release: v2.1.3](https://img.shields.io/badge/release-v2.1.3-F59E0B?style=flat&logo=github&logoColor=white&labelColor=2d2d2d)](https://github.com/YounesBDz/voltopt/releases/latest)
 [![Stars](https://img.shields.io/github/stars/YounesBDz/voltopt?style=flat&color=7C3AED&labelColor=2d2d2d)](https://github.com/YounesBDz/voltopt/stargazers)
 [![Downloads](https://img.shields.io/github/downloads/YounesBDz/voltopt/total?style=flat&color=10B981&labelColor=2d2d2d)](https://github.com/YounesBDz/voltopt/releases)
 
@@ -81,7 +81,7 @@ From the **Backup & Undo** tab you can:
 - **Export Backup `.JSON`** — Save a portable copy next to `voltopt.exe`.
 - **Restore Original Backup (Undo All)** — Revert every setting cleanly back to your laptop's saved baseline.
 
-## Checksums & Security (`v2.1.2` Verified Build)
+## Checksums & Security (`v2.1.3` Verified Build)
 
 Every official release (`v2.1.2+`) is compiled directly by GitHub Actions with `actions/attest-build-provenance` and ships with `SHA256SUMS.txt`.
 
@@ -97,11 +97,10 @@ See [SECURITY.md](SECURITY.md) and the [Documentation / Wiki](docs/Home.md) for 
 Prerequisites: Windows 10/11, [Rust](https://rustup.rs/) (`x86_64-pc-windows-msvc`), and Visual Studio C++ Build Tools.
 
 ```powershell
-cd src-tauri
-cargo build --release
+cargo build --release -p voltopt
 ```
 
-Output: `src-tauri/target/release/voltopt.exe`
+Output: `target/release/voltopt.exe`
 
 ## License
 

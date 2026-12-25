@@ -26,24 +26,20 @@ jobs:
 
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: src-tauri -> target
 
       - name: Run Clippy
-        working-directory: src-tauri
-        run: cargo clippy -- -D warnings
+        run: cargo clippy --workspace -- -D warnings
 
       - name: Build Release Binary
-        working-directory: src-tauri
-        run: cargo build --release
+        run: cargo build --release -p voltopt
 
       - name: Package Portable ZIP & SHA-256 Checksums
         shell: pwsh
         run: |
           $tag = "${{ github.ref_name }}"
-          if (-not $tag.StartsWith("v")) { $tag = "v2.1.2" }
+          if (-not $tag.StartsWith("v")) { $tag = "v2.1.3" }
           New-Item -ItemType Directory -Path release-assets -Force | Out-Null
-          $exe = "src-tauri/target/release/voltopt.exe"
+          $exe = "target/release/voltopt.exe"
           $zip = "release-assets/VoltOpt-$tag-Universal.zip"
           Copy-Item $exe "release-assets/voltopt.exe"
           Compress-Archive -Path $exe -DestinationPath $zip -Force
