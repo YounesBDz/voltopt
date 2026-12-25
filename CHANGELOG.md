@@ -2,6 +2,13 @@
 
 All notable changes to **VoltOpt** are documented here.
 
+## [v3.0.1] — Complete UI/UX Redesign (Accessibility, Charts & Preview Modal)
+
+- **Sidebar:** Thin dark/light custom scrollbars, removed numbered prefixes (`1.`, `2.`), consistent 16×16 stroke SVG icon set, collapsible navigation groups, and clean status-text footer (`Backup Saved` / `Administrator`).
+- **Typography & Tokens:** Unified `Segoe UI Variable` / `Segoe UI` font (monospace strictly for logs), 8px spacing grid, shared design tokens, and WCAG AA (>= 4.5:1) contrast for all secondary text in Dark & Light modes.
+- **Header & Health Card:** Shortened hardware model header with full-spec tooltip, compact Theme & Refresh icon buttons, true proportional SVG arc ring, clickable links for each inactive optimization, neutral secondary **Review & Undo** button, and **Optimize for Gaming** preview modal with explicit VBS security trade-off guidance.
+- **Metric Cards & Charts:** Uniform 4-part metric cards (`335 GB used of 452 GB` + `117 GB free`), plain labels with tooltips instead of jargon, threshold-only amber/red accents, interactive right-to-left scrolling CPU/RAM chart with Y-axis (`0–100%`), time axis, live values, and hover tooltips, plus structured timestamped Recent Activity with empty state and full-height lower panels.
+
 ## [v3.0.0] — Complete 20-Page Premium Windows PC & Gaming Suite
 
 - **Dark & Light Fluent Design UI** with grouped 20-page sidebar navigation and original SVG visual assets in `ui/assets/` (logo, CPU/GPU/RAM/SSD/Network emblems, empty-state art).

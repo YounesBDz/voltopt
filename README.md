@@ -10,7 +10,7 @@
   <img src="assets/get-it-on-github.svg" height="54" alt="Get it on GitHub Releases" />
 </a>
 &nbsp;&nbsp;
-<a href="https://github.com/YounesBDz/voltopt/releases/download/v3.0.0/VoltOpt-v3.0.0-Universal.zip">
+<a href="https://github.com/YounesBDz/voltopt/releases/download/v3.0.1/VoltOpt-v3.0.1-Universal.zip">
   <img src="assets/download-zip.svg" height="54" alt="Download Portable VoltOpt ZIP" />
 </a>
 
@@ -22,7 +22,7 @@
 ![Mode: 100% Offline](https://img.shields.io/badge/mode-100%25%20Offline-10B981?style=flat&labelColor=232334)
 [![License: MIT](https://img.shields.io/badge/license-MIT-3B82F6?style=flat&logo=opensourceinitiative&logoColor=white&labelColor=232334)](LICENSE)
 
-[![Release: v3.0.0](https://img.shields.io/badge/release-v3.0.0-F59E0B?style=flat&logo=github&logoColor=white&labelColor=232334)](https://github.com/YounesBDz/voltopt/releases/tag/v3.0.0)
+[![Release: v3.0.1](https://img.shields.io/badge/release-v3.0.1-F59E0B?style=flat&logo=github&logoColor=white&labelColor=232334)](https://github.com/YounesBDz/voltopt/releases/tag/v3.0.1)
 [![Build: GitHub Attested](https://img.shields.io/badge/build-Verified%20Provenance-10B981?style=flat&logo=githubactions&logoColor=white&labelColor=232334)](https://github.com/YounesBDz/voltopt/actions)
 [![Stars](https://img.shields.io/github/stars/YounesBDz/voltopt?style=flat&color=7C3AED&labelColor=232334)](https://github.com/YounesBDz/voltopt/stargazers)
 [![Downloads](https://img.shields.io/github/downloads/YounesBDz/voltopt/total?style=flat&color=10B981&labelColor=232334)](https://github.com/YounesBDz/voltopt/releases)
@@ -170,11 +170,11 @@ From the **Backup & Undo** tab (or the **Pre-Undo Confirmation Modal**), you can
 
 ---
 
-## Verified Builds & Checksums (`v3.0.0`)
+## Verified Builds & Checksums (`v3.0.1`)
 
 Every official release (`v2.1.2+`) is compiled directly on GitHub Actions (`windows-latest`), passes `cargo fmt --check`, `cargo clippy --workspace -- -D warnings`, and `cargo test --workspace`, and is cryptographically attested via **`actions/attest-build-provenance`**.
 
-Download `voltopt.exe`, `VoltOpt-v3.0.0-Universal.zip`, and `SHA256SUMS.txt` from the [v3.0.0 Release page](https://github.com/YounesBDz/voltopt/releases/tag/v3.0.0), and verify provenance & hash locally with GitHub CLI:
+Download `voltopt.exe`, `VoltOpt-v3.0.1-Universal.zip`, and `SHA256SUMS.txt` from the [v3.0.1 Release page](https://github.com/YounesBDz/voltopt/releases/tag/v3.0.1), and verify provenance & hash locally with GitHub CLI:
 
 ```powershell
 gh attestation verify .\voltopt.exe --repo YounesBDz/voltopt

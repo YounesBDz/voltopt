@@ -18,3 +18,5 @@ desktop.ini
 backup.json
 Laptop-Audit-Report_*.txt
 PC-Audit-Report_*.txt
+
+dist/
