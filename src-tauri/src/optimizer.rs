@@ -33,6 +33,16 @@ pub struct ActionReport {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct BackupInfo {
+    pub exists: bool,
+    pub path: String,
+    pub created_at: Option<String>,
+    pub laptop_model: Option<String>,
+    pub adapters_count: usize,
+    pub services_count: usize,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 struct AdapterBackup {
     name: String,
     guid: String,
@@ -112,57 +122,57 @@ const MANUAL_OPTIONAL_SERVICES: &[&str] = &[
 ];
 
 fn push_ok(steps: &mut Vec<ActionStepResult>, cat: &str, msg: impl Into<String>) {
-    steps.push(ActionStepResult {
-        status: "ok".into(),
-        category: cat.into(),
-        message: msg.into(),
-    });
+    steps.push(ActionStepResult { status: "ok".into(), category: cat.into(), message: msg.into() });
 }
-
 fn push_warn(steps: &mut Vec<ActionStepResult>, cat: &str, msg: impl Into<String>) {
-    steps.push(ActionStepResult {
-        status: "warn".into(),
-        category: cat.into(),
-        message: msg.into(),
-    });
+    steps.push(ActionStepResult { status: "warn".into(), category: cat.into(), message: msg.into() });
 }
-
 fn push_err(steps: &mut Vec<ActionStepResult>, cat: &str, msg: impl Into<String>) {
-    steps.push(ActionStepResult {
-        status: "error".into(),
-        category: cat.into(),
-        message: msg.into(),
-    });
+    steps.push(ActionStepResult { status: "error".into(), category: cat.into(), message: msg.into() });
 }
 
 fn set_reg_u32(root: winreg::HKEY, path: &str, name: &str, value: u32) -> Result<(), String> {
-    let (key, _) = RegKey::predef(root)
-        .create_subkey(path)
-        .map_err(|e| format!("Reg open {} failed: {}", path, e))?;
-    key.set_value(name, &value)
-        .map_err(|e| format!("Reg set {}\\{} failed: {}", path, name, e))
+    let (key, _) = RegKey::predef(root).create_subkey(path).map_err(|e| format!("Reg open {} failed: {}", path, e))?;
+    key.set_value(name, &value).map_err(|e| format!("Reg set {}\\{} failed: {}", path, name, e))
 }
-
 fn set_reg_string(root: winreg::HKEY, path: &str, name: &str, value: &str) -> Result<(), String> {
-    let (key, _) = RegKey::predef(root)
-        .create_subkey(path)
-        .map_err(|e| format!("Reg open {} failed: {}", path, e))?;
-    key.set_value(name, &value)
-        .map_err(|e| format!("Reg set {}\\{} failed: {}", path, name, e))
+    let (key, _) = RegKey::predef(root).create_subkey(path).map_err(|e| format!("Reg open {} failed: {}", path, e))?;
+    key.set_value(name, &value).map_err(|e| format!("Reg set {}\\{} failed: {}", path, name, e))
 }
-
 fn set_reg_multi_string(root: winreg::HKEY, path: &str, name: &str, values: &[String]) -> Result<(), String> {
-    let (key, _) = RegKey::predef(root)
-        .create_subkey(path)
-        .map_err(|e| format!("Reg open {} failed: {}", path, e))?;
+    let (key, _) = RegKey::predef(root).create_subkey(path).map_err(|e| format!("Reg open {} failed: {}", path, e))?;
     let owned: Vec<String> = values.to_vec();
-    key.set_value(name, &owned)
-        .map_err(|e| format!("Reg set {}\\{} failed: {}", path, name, e))
+    key.set_value(name, &owned).map_err(|e| format!("Reg set {}\\{} failed: {}", path, name, e))
 }
-
 fn delete_reg_value(root: winreg::HKEY, path: &str, name: &str) {
     if let Ok(key) = RegKey::predef(root).open_subkey_with_flags(path, KEY_SET_VALUE) {
         let _ = key.delete_value(name);
+    }
+}
+
+pub fn read_backup_info() -> BackupInfo {
+    let path = backup_file_path();
+    let parsed: Option<LaptopBackup> = std::fs::read_to_string(&path)
+        .ok()
+        .and_then(|s| serde_json::from_str(&s).ok());
+    if let Some(b) = parsed {
+        BackupInfo {
+            exists: true,
+            path: path.to_string_lossy().to_string(),
+            created_at: Some(b.created_at),
+            laptop_model: Some(b.laptop_model),
+            adapters_count: b.adapters.len(),
+            services_count: b.services.len(),
+        }
+    } else {
+        BackupInfo {
+            exists: false,
+            path: path.to_string_lossy().to_string(),
+            created_at: None,
+            laptop_model: None,
+            adapters_count: 0,
+            services_count: 0,
+        }
     }
 }
 
@@ -171,7 +181,6 @@ fn capture_laptop_backup(profile: &LaptopProfile) -> Result<LaptopBackup, String
     let sub_pci = "501a4d13-42af-4429-9fd1-a8218c268e20";
     let sub_wifi = "19cbb8fa-5279-450e-9fac-8a3d5fedd0c1";
     let sub_usb = "2a737441-1930-4402-8d77-b2bebba308a3";
-
     let games_key = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games";
     let mm_sys = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile";
     let gpu_pref = r"Software\Microsoft\DirectX\UserGpuPreferences";
@@ -187,7 +196,7 @@ fn capture_laptop_backup(profile: &LaptopProfile) -> Result<LaptopBackup, String
         r#"
 $ErrorActionPreference='SilentlyContinue'
 $mm = Get-MMAgent
-$adapters = @(Get-NetAdapter | Where-Object {{ $_.Status -eq 'Up' }} | ForEach-Object {{
+$adapters = @(Get-NetAdapter | Where-Object {{ $_.HardwareInterface -eq $true -or $_.Status -eq 'Up' }} | ForEach-Object {{
   $rsc = Get-NetAdapterRsc -Name $_.Name | Select-Object -First 1
   $dnsObj = Get-DnsClientServerAddress -InterfaceIndex $_.ifIndex -AddressFamily IPv4
   $ifKey = "HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\$($_.InterfaceGuid)"
@@ -231,20 +240,11 @@ $hv = if ($bcd -match 'Off') {{ 'off' }} else {{ 'auto' }}
 
     let adapters: Vec<AdapterBackup> = v["adapters"]
         .as_array()
-        .map(|arr| {
-            arr.iter()
-                .filter_map(|x| serde_json::from_value(x.clone()).ok())
-                .collect()
-        })
+        .map(|arr| arr.iter().filter_map(|x| serde_json::from_value(x.clone()).ok()).collect())
         .unwrap_or_default();
-
     let services: Vec<ServiceBackup> = v["services"]
         .as_array()
-        .map(|arr| {
-            arr.iter()
-                .filter_map(|x| serde_json::from_value(x.clone()).ok())
-                .collect()
-        })
+        .map(|arr| arr.iter().filter_map(|x| serde_json::from_value(x.clone()).ok()).collect())
         .unwrap_or_default();
 
     Ok(LaptopBackup {
@@ -261,11 +261,7 @@ $hv = if ($bcd -match 'Off') {{ 'off' }} else {{ 'auto' }}
         ac_aspm: parse_powercfg_ac(sub_pci, "ee12f906-d277-404b-b6da-e5fa1a576df5"),
         ac_wifi_ps: parse_powercfg_ac(sub_wifi, "12bbebe6-58d6-4636-95bb-3217ef867c1a"),
         ac_usb_suspend: parse_powercfg_ac(sub_usb, "48e6b7a6-50f5-4782-a5d4-53bb8f07e226"),
-        hags: reg_get_u32(
-            HKEY_LOCAL_MACHINE,
-            r"SYSTEM\CurrentControlSet\Control\GraphicsDrivers",
-            "HwSchMode",
-        ),
+        hags: reg_get_u32(HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\GraphicsDrivers", "HwSchMode"),
         explorer_gpu_pref: reg_get_string(HKEY_CURRENT_USER, gpu_pref, r"C:\Windows\explorer.exe"),
         dx_global_settings: reg_get_string(HKEY_CURRENT_USER, gpu_pref, "DirectXUserGlobalSettings"),
         game_mode: reg_get_u32(HKEY_CURRENT_USER, r"Software\Microsoft\GameBar", "AutoGameModeEnabled"),
@@ -278,11 +274,7 @@ $hv = if ($bcd -match 'Off') {{ 'off' }} else {{ 'auto' }}
         mm_sfio: reg_get_string(HKEY_LOCAL_MACHINE, games_key, "SFIO Priority"),
         mm_net_throttle: reg_get_u32(HKEY_LOCAL_MACHINE, mm_sys, "NetworkThrottlingIndex"),
         mm_sys_resp: reg_get_u32(HKEY_LOCAL_MACHINE, mm_sys, "SystemResponsiveness"),
-        tdr_delay: reg_get_u32(
-            HKEY_LOCAL_MACHINE,
-            r"SYSTEM\CurrentControlSet\Control\GraphicsDrivers",
-            "TdrDelay",
-        ),
+        tdr_delay: reg_get_u32(HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\GraphicsDrivers", "TdrDelay"),
         paging_files: reg_get_multi_string(
             HKEY_LOCAL_MACHINE,
             r"SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management",
@@ -291,25 +283,273 @@ $hv = if ($bcd -match 'Off') {{ 'off' }} else {{ 'auto' }}
         mm_compression: v["mc"].as_bool().unwrap_or(true),
         mm_page_combining: v["pc"].as_bool().unwrap_or(true),
         mm_prelaunch: v["ap"].as_bool().unwrap_or(true),
-        widgets: reg_get_u32(
-            HKEY_CURRENT_USER,
-            r"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced",
-            "TaskbarDa",
-        ),
+        widgets: reg_get_u32(HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "TaskbarDa"),
         bg_apps_disabled: reg_get_u32(
             HKEY_CURRENT_USER,
             r"Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications",
             "GlobalUserDisabled",
         ),
-        ad_id: reg_get_u32(
-            HKEY_CURRENT_USER,
-            r"Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo",
-            "Enabled",
-        ),
+        ad_id: reg_get_u32(HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo", "Enabled"),
         adapters,
         services,
         hypervisor_launch: v["hv"].as_str().unwrap_or("auto").to_string(),
     })
+}
+
+pub fn save_backup_snapshot(profile: &LaptopProfile, overwrite: bool) -> Result<BackupInfo, String> {
+    let bpath = backup_file_path();
+    if bpath.exists() && !overwrite {
+        return Ok(read_backup_info());
+    }
+    let snap = capture_laptop_backup(profile)?;
+    let json = serde_json::to_string_pretty(&snap).map_err(|e| format!("Serialize backup failed: {}", e))?;
+    std::fs::write(&bpath, json).map_err(|e| format!("Write backup failed: {}", e))?;
+    Ok(read_backup_info())
+}
+
+pub fn export_backup_copy() -> Result<String, String> {
+    let src = backup_file_path();
+    if !src.exists() {
+        return Err("No backup exists yet. Click 'Save Backup Now' first.".into());
+    }
+    let mut dir = std::env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(|d| d.to_path_buf()))
+        .unwrap_or_else(std::env::temp_dir);
+    if !dir.exists() {
+        dir = std::env::temp_dir();
+    }
+    let filename = format!("VoltOpt-Backup_{}.json", Local::now().format("%Y-%m-%d_%H-%M-%S"));
+    let dest = dir.join(filename);
+    std::fs::copy(&src, &dest).map_err(|e| format!("Export failed: {}", e))?;
+    Ok(dest.to_string_lossy().to_string())
+}
+
+pub fn toggle_single_setting(
+    id: &str,
+    enable: bool,
+    is_admin: bool,
+    profile: &LaptopProfile,
+) -> ActionReport {
+    let mut steps = Vec::new();
+    let mut needs_reboot = false;
+
+    if !is_admin {
+        push_err(
+            &mut steps,
+            "Permissions",
+            "Administrator privileges required to toggle Windows settings. Click 'Relaunch as Admin'.",
+        );
+        return ActionReport { success: false, needs_reboot: false, steps };
+    }
+
+    // Ensure original baseline backup exists before first manual toggle
+    let _ = save_backup_snapshot(profile, false);
+
+    let sub_proc = "54533251-82be-4824-96c1-47b60b740d00";
+    let sub_pci = "501a4d13-42af-4429-9fd1-a8218c268e20";
+    let sub_wifi = "19cbb8fa-5279-450e-9fac-8a3d5fedd0c1";
+    let sub_usb = "2a737441-1930-4402-8d77-b2bebba308a3";
+
+    match id {
+        "cstates" => {
+            let val = if enable { "0" } else { "1" };
+            let _ = run_hidden("powercfg.exe", &["/setacvalueindex", "SCHEME_CURRENT", sub_proc, "5d76a2ca-e8c0-402f-a133-2158492d58ad", val]);
+            let _ = run_hidden("powercfg.exe", &["/setactive", "SCHEME_CURRENT"]);
+            push_ok(&mut steps, "CPU & Power", format!("CPU Idle C-States (AC) -> {}", if enable { "ON (0)" } else { "OFF (1)" }));
+        }
+        "cpu_min_max" => {
+            let min_v = if enable { "5" } else { "100" };
+            for g in ["893dee8e-2bef-41e0-89c6-b55d0929964c", "893dee8e-2bef-41e0-89c6-b55d0929964d", "893dee8e-2bef-41e0-89c6-b55d0929964e"] {
+                let _ = run_hidden("powercfg.exe", &["/setacvalueindex", "SCHEME_CURRENT", sub_proc, g, min_v]);
+            }
+            for g in ["bc5038f7-23e0-4960-96da-33abaf5935ec", "bc5038f7-23e0-4960-96da-33abaf5935ed"] {
+                let _ = run_hidden("powercfg.exe", &["/setacvalueindex", "SCHEME_CURRENT", sub_proc, g, "100"]);
+            }
+            let _ = run_hidden("powercfg.exe", &["/setactive", "SCHEME_CURRENT"]);
+            push_ok(&mut steps, "CPU & Power", format!("AC CPU Min State -> {}% (Max 100%)", min_v));
+        }
+        "core_parking" => {
+            let v0 = if enable { "100" } else { "10" };
+            let v1 = if enable { "100" } else { "0" };
+            let _ = run_hidden("powercfg.exe", &["/setacvalueindex", "SCHEME_CURRENT", sub_proc, "0cc5b647-c1df-4637-891a-dec35c318583", v0]);
+            let _ = run_hidden("powercfg.exe", &["/setacvalueindex", "SCHEME_CURRENT", sub_proc, "0cc5b647-c1df-4637-891a-dec35c318584", v1]);
+            let _ = run_hidden("powercfg.exe", &["/setactive", "SCHEME_CURRENT"]);
+            push_ok(&mut steps, "CPU & Power", format!("AC Core Unparking -> {}", if enable { "100% Unparked" } else { "Default Parking" }));
+        }
+        "power_io" => {
+            let aspm = if enable { "0" } else { "1" };
+            let wifi = if enable { "0" } else { "1" };
+            let usb = if enable { "0" } else { "1" };
+            let _ = run_hidden("powercfg.exe", &["/setacvalueindex", "SCHEME_CURRENT", sub_pci, "ee12f906-d277-404b-b6da-e5fa1a576df5", aspm]);
+            let _ = run_hidden("powercfg.exe", &["/setacvalueindex", "SCHEME_CURRENT", sub_wifi, "12bbebe6-58d6-4636-95bb-3217ef867c1a", wifi]);
+            let _ = run_hidden("powercfg.exe", &["/setacvalueindex", "SCHEME_CURRENT", sub_usb, "48e6b7a6-50f5-4782-a5d4-53bb8f07e226", usb]);
+            let _ = run_hidden("powercfg.exe", &["/setacvalueindex", "SCHEME_CURRENT", sub_proc, "94d3a615-a899-4ac5-ae2b-e4d8f634367f", "1"]);
+            let _ = run_hidden("powercfg.exe", &["/setactive", "SCHEME_CURRENT"]);
+            push_ok(&mut steps, "CPU & Power", format!("PCIe/Wi-Fi/USB AC Power -> {}", if enable { "Max Performance" } else { "Power Saving" }));
+        }
+        "cool_mode" => {
+            let epp = if enable { "20" } else { "0" };
+            let boost = if enable { "4" } else { "2" };
+            for g in ["36687f9e-e3a5-4dbf-b1dc-15eb381c6863", "36687f9e-e3a5-4dbf-b1dc-15eb381c6864", "36687f9e-e3a5-4dbf-b1dc-15eb381c6865"] {
+                let _ = run_hidden("powercfg.exe", &["/setacvalueindex", "SCHEME_CURRENT", sub_proc, g, epp]);
+            }
+            let _ = run_hidden("powercfg.exe", &["/setacvalueindex", "SCHEME_CURRENT", sub_proc, "be337238-0d82-4146-a960-4f3749d470c7", boost]);
+            let _ = run_hidden("powercfg.exe", &["/setactive", "SCHEME_CURRENT"]);
+            push_ok(&mut steps, "CPU & Power", if enable { "Cool Mode ON (EPP=20, Efficient Boost)" } else { "Cool Mode OFF (EPP=0, Max Performance)" });
+        }
+        "hags" => {
+            let _ = set_reg_u32(HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\GraphicsDrivers", "HwSchMode", if enable { 2 } else { 1 });
+            needs_reboot = true;
+            push_ok(&mut steps, "GPU & Gaming", format!("Hardware-Accelerated GPU Scheduling -> {} (restart required)", if enable { "ON" } else { "OFF" }));
+        }
+        "windowed_opt" => {
+            let p = r"Software\Microsoft\DirectX\UserGpuPreferences";
+            if enable {
+                let _ = set_reg_string(HKEY_CURRENT_USER, p, "DirectXUserGlobalSettings", "VRROptimizeEnable=1;SwapEffectUpgradeEnable=1;");
+            } else {
+                delete_reg_value(HKEY_CURRENT_USER, p, "DirectXUserGlobalSettings");
+            }
+            push_ok(&mut steps, "GPU & Gaming", format!("Windowed Game Optimizations + VRR -> {}", if enable { "ON" } else { "Default/OFF" }));
+        }
+        "explorer_vram" => {
+            let p = r"Software\Microsoft\DirectX\UserGpuPreferences";
+            if enable {
+                delete_reg_value(HKEY_CURRENT_USER, p, r"C:\Windows\explorer.exe");
+                push_ok(&mut steps, "GPU & Gaming", "Removed explorer.exe from forced dGPU list (VRAM freed).");
+            } else {
+                let _ = set_reg_string(HKEY_CURRENT_USER, p, r"C:\Windows\explorer.exe", "GpuPreference=2;");
+                push_ok(&mut steps, "GPU & Gaming", "Set explorer.exe to High-Performance GPU (GpuPreference=2).");
+            }
+        }
+        "game_dvr" => {
+            let _ = set_reg_u32(HKEY_CURRENT_USER, r"Software\Microsoft\GameBar", "AutoGameModeEnabled", if enable { 1 } else { 0 });
+            let dvr_v = if enable { 0 } else { 1 };
+            let _ = set_reg_u32(HKEY_CURRENT_USER, r"System\GameConfigStore", "GameDVR_Enabled", dvr_v);
+            let dvr = r"Software\Microsoft\Windows\CurrentVersion\GameDVR";
+            let _ = set_reg_u32(HKEY_CURRENT_USER, dvr, "AppCaptureEnabled", dvr_v);
+            let _ = set_reg_u32(HKEY_CURRENT_USER, dvr, "HistoricalCaptureEnabled", dvr_v);
+            let _ = set_reg_u32(HKEY_CURRENT_USER, dvr, "HistoricalCaptureOnBatteryAllowed", dvr_v);
+            let _ = set_reg_u32(HKEY_CURRENT_USER, dvr, "HistoricalCaptureOnWirelessDisplayAllowed", dvr_v);
+            push_ok(&mut steps, "GPU & Gaming", if enable { "Game Mode ON & Xbox Game DVR OFF." } else { "Game Mode OFF & Xbox Game DVR ON." });
+        }
+        "mmcss_tdr" => {
+            let mm_sys = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile";
+            let games = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games";
+            let gfx = r"SYSTEM\CurrentControlSet\Control\GraphicsDrivers";
+            if enable {
+                let _ = set_reg_u32(HKEY_LOCAL_MACHINE, mm_sys, "NetworkThrottlingIndex", 0xFFFF_FFFF);
+                let _ = set_reg_u32(HKEY_LOCAL_MACHINE, mm_sys, "SystemResponsiveness", 10);
+                let _ = set_reg_u32(HKEY_LOCAL_MACHINE, games, "GPU Priority", 8);
+                let _ = set_reg_u32(HKEY_LOCAL_MACHINE, games, "Priority", 6);
+                let _ = set_reg_string(HKEY_LOCAL_MACHINE, games, "Scheduling Category", "High");
+                let _ = set_reg_string(HKEY_LOCAL_MACHINE, games, "SFIO Priority", "High");
+                let _ = set_reg_u32(HKEY_LOCAL_MACHINE, gfx, "TdrDelay", 8);
+            } else {
+                let _ = set_reg_u32(HKEY_LOCAL_MACHINE, mm_sys, "NetworkThrottlingIndex", 10);
+                let _ = set_reg_u32(HKEY_LOCAL_MACHINE, mm_sys, "SystemResponsiveness", 20);
+                let _ = set_reg_u32(HKEY_LOCAL_MACHINE, games, "Priority", 2);
+                let _ = set_reg_string(HKEY_LOCAL_MACHINE, games, "SFIO Priority", "Normal");
+                delete_reg_value(HKEY_LOCAL_MACHINE, gfx, "TdrDelay");
+            }
+            needs_reboot = true;
+            push_ok(&mut steps, "GPU & Gaming", format!("MMCSS Game Priority & TDR -> {}", if enable { "Gaming (Prio 6, TDR 8s)" } else { "Windows Defaults" }));
+        }
+        "pagefile_trim" => {
+            let mm = r"SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management";
+            if enable {
+                let _ = set_reg_multi_string(HKEY_LOCAL_MACHINE, mm, "PagingFiles", &[r"?:\pagefile.sys".to_string()]);
+                let _ = run_hidden("fsutil.exe", &["behavior", "set", "DisableDeleteNotify", "0"]);
+                push_ok(&mut steps, "Memory & SSD", "Pagefile -> System Managed & SSD TRIM -> ON (restart recommended).");
+            } else {
+                let _ = set_reg_multi_string(HKEY_LOCAL_MACHINE, mm, "PagingFiles", &[r"c:\pagefile.sys 4096 16384".to_string()]);
+                push_ok(&mut steps, "Memory & SSD", "Pagefile -> Manual 4096-16384 MB (restart recommended).");
+            }
+            needs_reboot = true;
+        }
+        "mmagent" => {
+            if enable {
+                let _ = run_powershell("Enable-MMAgent -MemoryCompression -EA SilentlyContinue; Disable-MMAgent -PageCombining -EA SilentlyContinue; Disable-MMAgent -ApplicationPreLaunch -EA SilentlyContinue");
+                push_ok(&mut steps, "Memory & SSD", "MemoryCompression=ON, PageCombining=OFF, ApplicationPreLaunch=OFF.");
+            } else {
+                let _ = run_powershell("Enable-MMAgent -MemoryCompression -EA SilentlyContinue; Enable-MMAgent -PageCombining -EA SilentlyContinue; Enable-MMAgent -ApplicationPreLaunch -EA SilentlyContinue");
+                push_ok(&mut steps, "Memory & SSD", "MMAgent restored to Windows defaults (PageCombining & PreLaunch ON).");
+            }
+        }
+        "network_latency" => {
+            if enable {
+                let _ = run_powershell(r#"
+$ErrorActionPreference='SilentlyContinue'
+Get-NetAdapter | Where-Object { $_.HardwareInterface -eq $true -or $_.Status -eq 'Up' } | ForEach-Object {
+  Disable-NetAdapterRsc -Name $_.Name
+  Set-DnsClientServerAddress -InterfaceIndex $_.ifIndex -ServerAddresses @('1.1.1.1','8.8.8.8')
+  $p = "HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\$($_.InterfaceGuid)"
+  if (Test-Path $p) {
+    New-ItemProperty -Path $p -Name 'TcpAckFrequency' -Value 1 -PropertyType DWord -Force | Out-Null
+    New-ItemProperty -Path $p -Name 'TCPNoDelay' -Value 1 -PropertyType DWord -Force | Out-Null
+  }
+}
+netsh int tcp set global rsc=disabled | Out-Null
+Clear-DnsClientCache
+"#);
+                push_ok(&mut steps, "Network", "Low-Latency Network ON (RSC OFF, Nagle OFF, DNS 1.1.1.1 / 8.8.8.8).");
+            } else {
+                let _ = run_powershell(r#"
+$ErrorActionPreference='SilentlyContinue'
+Get-NetAdapter | Where-Object { $_.HardwareInterface -eq $true -or $_.Status -eq 'Up' } | ForEach-Object {
+  Enable-NetAdapterRsc -Name $_.Name
+  Set-DnsClientServerAddress -InterfaceIndex $_.ifIndex -ResetServerAddresses
+  $p = "HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\$($_.InterfaceGuid)"
+  if (Test-Path $p) {
+    Remove-ItemProperty -Path $p -Name 'TcpAckFrequency' -Force
+    Remove-ItemProperty -Path $p -Name 'TCPNoDelay' -Force
+  }
+}
+netsh int tcp set global rsc=enabled | Out-Null
+Clear-DnsClientCache
+"#);
+                push_ok(&mut steps, "Network", "Network restored to Windows defaults (RSC ON, DHCP DNS, Nagle default).");
+            }
+            needs_reboot = true;
+        }
+        "bloat_cleanup" => {
+            if enable {
+                let _ = set_reg_u32(HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "TaskbarDa", 0);
+                let _ = set_reg_u32(HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications", "GlobalUserDisabled", 1);
+                let _ = set_reg_u32(HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo", "Enabled", 0);
+                let telem = TELEMETRY_SERVICES.iter().map(|s| format!("'{}'", s)).collect::<Vec<_>>().join(",");
+                let man = MANUAL_OPTIONAL_SERVICES.iter().map(|s| format!("'{}'", s)).collect::<Vec<_>>().join(",");
+                let _ = run_powershell(&format!(
+                    "$ErrorActionPreference='SilentlyContinue'; foreach($s in @({})){{if(Get-Service $s){{Stop-Service $s -Force; Set-Service $s -StartupType Disabled}}}}; foreach($s in @({})){{if(Get-Service $s){{Stop-Service $s -Force; Set-Service $s -StartupType Manual}}}}",
+                    telem, man
+                ));
+                push_ok(&mut steps, "System & Bloat", "Telemetry, Widgets & Background Apps disabled.");
+            } else {
+                let _ = set_reg_u32(HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "TaskbarDa", 1);
+                let _ = set_reg_u32(HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications", "GlobalUserDisabled", 0);
+                let _ = set_reg_u32(HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo", "Enabled", 1);
+                push_ok(&mut steps, "System & Bloat", "Re-enabled Taskbar Widgets, Background Apps & Ad ID.");
+            }
+        }
+        "disable_vbs" => {
+            if enable {
+                let _ = run_hidden("bcdedit.exe", &["/set", "hypervisorlaunchtype", "off"]);
+                let _ = set_reg_u32(HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\DeviceGuard", "EnableVirtualizationBasedSecurity", 0);
+                push_ok(&mut steps, "Advanced", "VBS / Hypervisor DISABLED (+5-12% FPS after restart; VMs paused).");
+            } else {
+                let _ = run_hidden("bcdedit.exe", &["/set", "hypervisorlaunchtype", "auto"]);
+                delete_reg_value(HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\DeviceGuard", "EnableVirtualizationBasedSecurity");
+                push_ok(&mut steps, "Advanced", "VBS / Hypervisor set back to Auto (WSL2/Hyper-V VMs restored after restart).");
+            }
+            needs_reboot = true;
+        }
+        _ => {
+            push_err(&mut steps, "Toggle", format!("Unknown setting id '{}'", id));
+            return ActionReport { success: false, needs_reboot: false, steps };
+        }
+    }
+
+    ActionReport { success: true, needs_reboot, steps }
 }
 
 pub fn apply_gaming_optimizations(
@@ -321,324 +561,81 @@ pub fn apply_gaming_optimizations(
     let mut needs_reboot = false;
 
     if !is_admin {
-        push_err(
+        push_err(&mut steps, "Permissions", "Administrator privileges required. Click 'Relaunch as Admin' in the sidebar.");
+        return ActionReport { success: false, needs_reboot: false, steps };
+    }
+
+    match save_backup_snapshot(profile, false) {
+        Ok(info) => push_ok(
             &mut steps,
-            "Permissions",
-            "Administrator privileges required to apply tweaks. Click 'Relaunch as Admin' in the sidebar.",
-        );
-        return ActionReport {
-            success: false,
-            needs_reboot: false,
-            steps,
-        };
+            "Backup",
+            format!("Original laptop backup ready ({}).", info.created_at.unwrap_or_else(|| "saved".into())),
+        ),
+        Err(e) => push_warn(&mut steps, "Backup", e),
     }
 
-    // 0. Save original per-laptop backup snapshot (only if one doesn't already exist!)
-    let bpath = backup_file_path();
-    if !bpath.exists() {
-        match capture_laptop_backup(profile) {
-            Ok(snap) => {
-                if let Ok(json) = serde_json::to_string_pretty(&snap) {
-                    if std::fs::write(&bpath, json).is_ok() {
-                        push_ok(
-                            &mut steps,
-                            "Backup",
-                            format!("Saved this laptop's original settings to {} for safe 1-click Undo.", bpath.display()),
-                        );
-                    }
-                }
-            }
-            Err(e) => push_warn(&mut steps, "Backup", format!("Could not capture backup snapshot: {}", e)),
+    let mut run_id = |id: &str, en: bool| {
+        let rep = toggle_single_setting(id, en, is_admin, profile);
+        if rep.needs_reboot {
+            needs_reboot = true;
         }
-    } else {
-        push_ok(&mut steps, "Backup", "Existing original-settings backup preserved for Undo.");
-    }
+        steps.extend(rep.steps);
+    };
 
-    // 1. UNIVERSAL CPU & POWER PLAN (Intel + AMD Laptops)
     if opts.power_plan {
-        let sub_proc = "54533251-82be-4824-96c1-47b60b740d00";
-        let sub_pci = "501a4d13-42af-4429-9fd1-a8218c268e20";
-        let sub_wifi = "19cbb8fa-5279-450e-9fac-8a3d5fedd0c1";
-        let sub_usb = "2a737441-1930-4402-8d77-b2bebba308a3";
-
-        let boost_val = if opts.cool_mode { "4" } else { "2" }; // 4 = Efficient Aggressive, 2 = Aggressive
-        let epp_val = if opts.cool_mode { "20" } else { "0" };
-
-        let cmds: Vec<(&str, &str, &str)> = vec![
-            (sub_proc, "5d76a2ca-e8c0-402f-a133-2158492d58ad", "0"),   // C-states ON (Intel & AMD Boost!)
-            (sub_proc, "893dee8e-2bef-41e0-89c6-b55d0929964c", "5"),   // Min Proc Class 0 = 5%
-            (sub_proc, "893dee8e-2bef-41e0-89c6-b55d0929964d", "5"),   // Min Proc Class 1 = 5%
-            (sub_proc, "893dee8e-2bef-41e0-89c6-b55d0929964e", "5"),   // Min Proc Class 2 = 5%
-            (sub_proc, "bc5038f7-23e0-4960-96da-33abaf5935ec", "100"), // Max Proc Class 0 = 100%
-            (sub_proc, "bc5038f7-23e0-4960-96da-33abaf5935ed", "100"), // Max Proc Class 1 = 100%
-            (sub_proc, "be337238-0d82-4146-a960-4f3749d470c7", boost_val),
-            (sub_proc, "0cc5b647-c1df-4637-891a-dec35c318583", "100"), // Unpark Class 0 on AC
-            (sub_proc, "0cc5b647-c1df-4637-891a-dec35c318584", "100"), // Unpark Class 1 on AC
-            (sub_proc, "94d3a615-a899-4ac5-ae2b-e4d8f634367f", "1"),   // Active Cooling on AC
-            (sub_proc, "36687f9e-e3a5-4dbf-b1dc-15eb381c6863", epp_val),
-            (sub_proc, "36687f9e-e3a5-4dbf-b1dc-15eb381c6864", epp_val),
-            (sub_proc, "36687f9e-e3a5-4dbf-b1dc-15eb381c6865", epp_val),
-            (sub_pci, "ee12f906-d277-404b-b6da-e5fa1a576df5", "0"),    // PCIe ASPM Off on AC
-            (sub_wifi, "12bbebe6-58d6-4636-95bb-3217ef867c1a", "0"),   // Wi-Fi Max Perf on AC
-            (sub_usb, "48e6b7a6-50f5-4782-a5d4-53bb8f07e226", "0"),    // USB Selective Suspend Off on AC
-        ];
-
-        for (sub, guid, val) in cmds {
-            let _ = run_hidden("powercfg.exe", &["/setacvalueindex", "SCHEME_CURRENT", sub, guid, val]);
-        }
-        let _ = run_hidden("powercfg.exe", &["/setactive", "SCHEME_CURRENT"]);
-        push_ok(
-            &mut steps,
-            "CPU & Power",
-            format!(
-                "Tuned {} AC profile: C-states ON, Min 5%/Max 100%, Cores 100% unparked, PCIe/Wi-Fi/USB Max Perf ({}).",
-                profile.cpu_vendor,
-                if opts.cool_mode {
-                    "Cool Mode: EPP=20, Efficient Boost"
-                } else {
-                    "Max Perf: EPP=0, Aggressive Boost"
-                }
-            ),
-        );
+        run_id("cstates", true);
+        run_id("cpu_min_max", true);
+        run_id("core_parking", true);
+        run_id("power_io", true);
+        run_id("cool_mode", opts.cool_mode);
     }
-
-    // 2. UNIVERSAL GPU & GAMING (NVIDIA / AMD / Intel)
     if opts.gpu_gaming {
-        let gfx_key = r"SYSTEM\CurrentControlSet\Control\GraphicsDrivers";
-        let _ = set_reg_u32(HKEY_LOCAL_MACHINE, gfx_key, "HwSchMode", 2);
-        let _ = set_reg_u32(HKEY_LOCAL_MACHINE, gfx_key, "TdrDelay", 8);
-
-        let gpu_pref = r"Software\Microsoft\DirectX\UserGpuPreferences";
-        delete_reg_value(HKEY_CURRENT_USER, gpu_pref, r"C:\Windows\explorer.exe");
-        let _ = set_reg_string(
-            HKEY_CURRENT_USER,
-            gpu_pref,
-            "DirectXUserGlobalSettings",
-            "VRROptimizeEnable=1;SwapEffectUpgradeEnable=1;",
-        );
-
-        let _ = set_reg_u32(HKEY_CURRENT_USER, r"Software\Microsoft\GameBar", "AutoGameModeEnabled", 1);
-        let _ = set_reg_u32(HKEY_CURRENT_USER, r"System\GameConfigStore", "GameDVR_Enabled", 0);
-        let dvr = r"Software\Microsoft\Windows\CurrentVersion\GameDVR";
-        let _ = set_reg_u32(HKEY_CURRENT_USER, dvr, "AppCaptureEnabled", 0);
-        let _ = set_reg_u32(HKEY_CURRENT_USER, dvr, "HistoricalCaptureEnabled", 0);
-        let _ = set_reg_u32(HKEY_CURRENT_USER, dvr, "HistoricalCaptureOnBatteryAllowed", 0);
-        let _ = set_reg_u32(HKEY_CURRENT_USER, dvr, "HistoricalCaptureOnWirelessDisplayAllowed", 0);
-
-        let mm_sys = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile";
-        let _ = set_reg_u32(HKEY_LOCAL_MACHINE, mm_sys, "NetworkThrottlingIndex", 0xFFFF_FFFF);
-        let _ = set_reg_u32(HKEY_LOCAL_MACHINE, mm_sys, "SystemResponsiveness", 10);
-
-        let games_key = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games";
-        let _ = set_reg_u32(HKEY_LOCAL_MACHINE, games_key, "GPU Priority", 8);
-        let _ = set_reg_u32(HKEY_LOCAL_MACHINE, games_key, "Priority", 6);
-        let _ = set_reg_string(HKEY_LOCAL_MACHINE, games_key, "Scheduling Category", "High");
-        let _ = set_reg_string(HKEY_LOCAL_MACHINE, games_key, "SFIO Priority", "High");
-
-        needs_reboot = true;
-        push_ok(
-            &mut steps,
-            "GPU & Gaming",
-            format!(
-                "Tuned for {} ({}): HAGS ON, Windowed Game Opt + VRR ON, Game Mode ON, Game DVR OFF, MMCSS Priority=6/GPU=8, TDR=8s.",
-                profile.primary_gpu_name, profile.primary_gpu_vendor
-            ),
-        );
+        run_id("hags", true);
+        run_id("windowed_opt", true);
+        run_id("explorer_vram", true);
+        run_id("game_dvr", true);
+        run_id("mmcss_tdr", true);
     }
-
-    // 3. UNIVERSAL MEMORY & SSD STORAGE
     if opts.memory {
-        let _ = set_reg_multi_string(
-            HKEY_LOCAL_MACHINE,
-            r"SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management",
-            "PagingFiles",
-            &[r"?:\pagefile.sys".to_string()],
-        );
-        let _ = run_hidden("fsutil.exe", &["behavior", "set", "DisableDeleteNotify", "0"]);
-        let _ = run_powershell(
-            "Enable-MMAgent -MemoryCompression -EA SilentlyContinue; Disable-MMAgent -PageCombining -EA SilentlyContinue; Disable-MMAgent -ApplicationPreLaunch -EA SilentlyContinue",
-        );
-        needs_reboot = true;
-        push_ok(
-            &mut steps,
-            "Memory & SSD",
-            "Pagefile = System Managed, SSD TRIM = ON, MemoryCompression = ON, PageCombining & PreLaunch = OFF.",
-        );
+        run_id("pagefile_trim", true);
+        run_id("mmagent", true);
     }
-
-    // 4. UNIVERSAL NETWORK (ALL Active Wi-Fi & Ethernet Adapters)
     if opts.network {
-        let net_ps = r#"
-$ErrorActionPreference='SilentlyContinue'
-$ups = @(Get-NetAdapter | Where-Object { $_.Status -eq 'Up' })
-$names = @()
-foreach ($w in $ups) {
-  Disable-NetAdapterRsc -Name $w.Name
-  Set-DnsClientServerAddress -InterfaceIndex $w.ifIndex -ServerAddresses @('1.1.1.1','8.8.8.8')
-  $ifPath = "HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\$($w.InterfaceGuid)"
-  if (Test-Path $ifPath) {
-    New-ItemProperty -Path $ifPath -Name 'TcpAckFrequency' -Value 1 -PropertyType DWord -Force | Out-Null
-    New-ItemProperty -Path $ifPath -Name 'TCPNoDelay' -Value 1 -PropertyType DWord -Force | Out-Null
-  }
-  $names += $w.Name
-}
-netsh int tcp set global rsc=disabled | Out-Null
-Clear-DnsClientCache
-Write-Output ($names -join ', ')
-"#;
-        match run_powershell(net_ps) {
-            Ok(names) if !names.is_empty() => {
-                needs_reboot = true;
-                push_ok(
-                    &mut steps,
-                    "Network",
-                    format!("Tuned active adapter(s) [{}]: RSC OFF, Nagle OFF, DNS 1.1.1.1 & 8.8.8.8.", names),
-                );
-            }
-            _ => push_warn(&mut steps, "Network", "No active network adapters found to tune."),
-        }
+        run_id("network_latency", true);
     }
-
-    // 5. UNIVERSAL TELEMETRY, BLOAT & ORPHANED DRIVER CLEANUP
     if opts.bloat_and_errors {
-        let _ = set_reg_u32(
-            HKEY_CURRENT_USER,
-            r"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced",
-            "TaskbarDa",
-            0,
-        );
-        let _ = set_reg_u32(
-            HKEY_CURRENT_USER,
-            r"Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications",
-            "GlobalUserDisabled",
-            1,
-        );
-        let _ = set_reg_u32(
-            HKEY_CURRENT_USER,
-            r"Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo",
-            "Enabled",
-            0,
-        );
-        if RegKey::predef(HKEY_LOCAL_MACHINE)
-            .open_subkey(r"SYSTEM\CurrentControlSet\Services\SysMain\Performance")
-            .is_ok()
-        {
-            let _ = set_reg_u32(
-                HKEY_LOCAL_MACHINE,
-                r"SYSTEM\CurrentControlSet\Services\SysMain\Performance",
-                "Disable Performance Counters",
-                1,
-            );
-        }
-
-        let telem_list = TELEMETRY_SERVICES
-            .iter()
-            .map(|s| format!("'{}'", s))
-            .collect::<Vec<_>>()
-            .join(",");
-        let man_list = MANUAL_OPTIONAL_SERVICES
-            .iter()
-            .map(|s| format!("'{}'", s))
-            .collect::<Vec<_>>()
-            .join(",");
-
-        let svc_ps = format!(
-            r#"
+        run_id("bloat_cleanup", true);
+        // Clean orphaned Event 7000 missing .sys drivers too
+        let _ = run_powershell(r#"
 $ErrorActionPreference='SilentlyContinue'
-$disabledCount = 0; $manualCount = 0; $orphansFixed = 0
-foreach ($s in @({telem})) {{
-  $svc = Get-Service -Name $s
-  if ($svc) {{
-    if ($svc.Status -eq 'Running') {{ Stop-Service -Name $s -Force }}
-    Set-Service -Name $s -StartupType Disabled
-    $disabledCount++
-  }}
-}}
-foreach ($s in @({man})) {{
-  $svc = Get-Service -Name $s
-  if ($svc) {{
-    if ($svc.Status -eq 'Running') {{ Stop-Service -Name $s -Force }}
-    Set-Service -Name $s -StartupType Manual
-    $manualCount++
-  }}
-}}
-# Automatically detect and disable orphaned missing .sys driver entries causing Event 7000 boot spam
-Get-WinEvent -FilterHashtable @{{ LogName='System'; Id=7000; StartTime=(Get-Date).AddDays(-7) }} -MaxEvents 30 -EA SilentlyContinue | ForEach-Object {{
-  if ($_.Message -match 'The\s+([^\s]+)\s+service failed to start' -and $_.Message -match 'cannot find the file specified') {{
-    $drvName = $Matches[1]
-    $regPath = "HKLM:\SYSTEM\CurrentControlSet\Services\$drvName"
-    if (Test-Path $regPath) {{
-      $img = (Get-ItemProperty $regPath -EA SilentlyContinue).ImagePath
-      if ($img -match '\.sys$') {{
+Get-WinEvent -FilterHashtable @{ LogName='System'; Id=7000; StartTime=(Get-Date).AddDays(-7) } -MaxEvents 25 | ForEach-Object {
+  if ($_.Message -match 'The\s+([^\s]+)\s+service failed to start' -and $_.Message -match 'cannot find the file specified') {
+    $regPath = "HKLM:\SYSTEM\CurrentControlSet\Services\$($Matches[1])"
+    if (Test-Path $regPath) {
+      $img = (Get-ItemProperty $regPath).ImagePath
+      if ($img -match '\.sys$') {
         $diskPath = $img -replace '^\\\?\?\\','' -replace '^SystemRoot\\','C:\Windows\'
-        if (-not (Test-Path $diskPath)) {{
-          Set-ItemProperty -Path $regPath -Name 'Start' -Value 4 -Type DWord
-          $orphansFixed++
-        }}
-      }}
-    }}
-  }}
-}}
-Get-ScheduledTask -TaskName 'HMA VPN Emergency Update' -EA SilentlyContinue | ForEach-Object {{ $_ | Disable-ScheduledTask | Out-Null }}
-Write-Output "$disabledCount,$manualCount,$orphansFixed"
-"#,
-            telem = telem_list,
-            man = man_list
-        );
-
-        let counts = run_powershell(&svc_ps).unwrap_or_else(|_| "0,0,0".into());
-        let parts: Vec<&str> = counts.split(',').collect();
-        push_ok(
-            &mut steps,
-            "System & Bloat",
-            format!(
-                "Widgets/BgApps/AdID OFF; {} telemetry svc(s) disabled, {} optional svc(s) set to Manual, {} orphaned missing driver(s) cleaned.",
-                parts.first().copied().unwrap_or("0"),
-                parts.get(1).copied().unwrap_or("0"),
-                parts.get(2).copied().unwrap_or("0")
-            ),
-        );
+        if (-not (Test-Path $diskPath)) { Set-ItemProperty -Path $regPath -Name 'Start' -Value 4 -Type DWord }
+      }
     }
-
-    // 6. OPTIONAL VBS / HYPERVISOR DISABLE
+  }
+}
+Get-ScheduledTask -TaskName 'HMA VPN Emergency Update' | ForEach-Object { $_ | Disable-ScheduledTask | Out-Null }
+"#);
+    }
     if opts.disable_vbs {
-        let _ = run_hidden("bcdedit.exe", &["/set", "hypervisorlaunchtype", "off"]);
-        let _ = set_reg_u32(
-            HKEY_LOCAL_MACHINE,
-            r"SYSTEM\CurrentControlSet\Control\DeviceGuard",
-            "EnableVirtualizationBasedSecurity",
-            0,
-        );
-        needs_reboot = true;
-        push_ok(
-            &mut steps,
-            "VBS / FPS",
-            "Hypervisor & VBS disabled (+5-12% CPU/1% low FPS after reboot; WSL2/Hyper-V VMs paused until Undo).",
-        );
+        run_id("disable_vbs", true);
     }
 
-    let has_error = steps.iter().any(|s| s.status == "error");
-    ActionReport {
-        success: !has_error,
-        needs_reboot,
-        steps,
-    }
+    let has_err = steps.iter().any(|s| s.status == "error");
+    ActionReport { success: !has_err, needs_reboot, steps }
 }
 
 pub fn undo_gaming_optimizations(is_admin: bool) -> ActionReport {
     let mut steps = Vec::new();
-
     if !is_admin {
-        push_err(
-            &mut steps,
-            "Permissions",
-            "Administrator privileges required to undo tweaks. Click 'Relaunch as Admin' in the sidebar.",
-        );
-        return ActionReport {
-            success: false,
-            needs_reboot: false,
-            steps,
-        };
+        push_err(&mut steps, "Permissions", "Administrator privileges required to restore backup. Click 'Relaunch as Admin'.");
+        return ActionReport { success: false, needs_reboot: false, steps };
     }
 
     let bpath = backup_file_path();
@@ -647,19 +644,13 @@ pub fn undo_gaming_optimizations(is_admin: bool) -> ActionReport {
         .and_then(|s| serde_json::from_str(&s).ok());
 
     if let Some(b) = backup {
-        push_ok(
-            &mut steps,
-            "Backup",
-            format!("Restoring exact saved snapshot for {} (captured {}).", b.laptop_model, b.created_at),
-        );
-
-        // 1. Power Plan restore
+        push_ok(&mut steps, "Backup", format!("Restoring exact backup for {} (saved {}).", b.laptop_model, b.created_at));
         let sub_proc = "54533251-82be-4824-96c1-47b60b740d00";
         let sub_pci = "501a4d13-42af-4429-9fd1-a8218c268e20";
         let sub_wifi = "19cbb8fa-5279-450e-9fac-8a3d5fedd0c1";
         let sub_usb = "2a737441-1930-4402-8d77-b2bebba308a3";
 
-        let pairs: Vec<(&str, &str, Option<u32>)> = vec![
+        for (sub, guid, maybe_val) in [
             (sub_proc, "5d76a2ca-e8c0-402f-a133-2158492d58ad", b.ac_idle_disable),
             (sub_proc, "893dee8e-2bef-41e0-89c6-b55d0929964c", b.ac_min_proc0),
             (sub_proc, "893dee8e-2bef-41e0-89c6-b55d0929964d", b.ac_min_proc1),
@@ -671,101 +662,51 @@ pub fn undo_gaming_optimizations(is_admin: bool) -> ActionReport {
             (sub_pci, "ee12f906-d277-404b-b6da-e5fa1a576df5", b.ac_aspm),
             (sub_wifi, "12bbebe6-58d6-4636-95bb-3217ef867c1a", b.ac_wifi_ps),
             (sub_usb, "48e6b7a6-50f5-4782-a5d4-53bb8f07e226", b.ac_usb_suspend),
-        ];
-        for (sub, guid, maybe_val) in pairs {
+        ] {
             if let Some(v) = maybe_val {
                 let s = v.to_string();
                 let _ = run_hidden("powercfg.exe", &["/setacvalueindex", "SCHEME_CURRENT", sub, guid, &s]);
             }
         }
         let _ = run_hidden("powercfg.exe", &["/setactive", "SCHEME_CURRENT"]);
-        push_ok(&mut steps, "CPU & Power", "Restored exact original AC power plan settings.");
+        push_ok(&mut steps, "CPU & Power", "Restored original AC power plan settings.");
 
-        // 2. GPU & Gaming restore
         let gfx_key = r"SYSTEM\CurrentControlSet\Control\GraphicsDrivers";
-        if let Some(h) = b.hags {
-            let _ = set_reg_u32(HKEY_LOCAL_MACHINE, gfx_key, "HwSchMode", h);
-        }
-        if let Some(t) = b.tdr_delay {
-            let _ = set_reg_u32(HKEY_LOCAL_MACHINE, gfx_key, "TdrDelay", t);
-        } else {
-            delete_reg_value(HKEY_LOCAL_MACHINE, gfx_key, "TdrDelay");
-        }
+        if let Some(h) = b.hags { let _ = set_reg_u32(HKEY_LOCAL_MACHINE, gfx_key, "HwSchMode", h); }
+        if let Some(t) = b.tdr_delay { let _ = set_reg_u32(HKEY_LOCAL_MACHINE, gfx_key, "TdrDelay", t); } else { delete_reg_value(HKEY_LOCAL_MACHINE, gfx_key, "TdrDelay"); }
 
         let gpu_pref = r"Software\Microsoft\DirectX\UserGpuPreferences";
-        if let Some(exp) = b.explorer_gpu_pref {
-            let _ = set_reg_string(HKEY_CURRENT_USER, gpu_pref, r"C:\Windows\explorer.exe", &exp);
-        } else {
-            delete_reg_value(HKEY_CURRENT_USER, gpu_pref, r"C:\Windows\explorer.exe");
-        }
-        if let Some(dx) = b.dx_global_settings {
-            let _ = set_reg_string(HKEY_CURRENT_USER, gpu_pref, "DirectXUserGlobalSettings", &dx);
-        } else {
-            delete_reg_value(HKEY_CURRENT_USER, gpu_pref, "DirectXUserGlobalSettings");
-        }
+        if let Some(exp) = b.explorer_gpu_pref { let _ = set_reg_string(HKEY_CURRENT_USER, gpu_pref, r"C:\Windows\explorer.exe", &exp); } else { delete_reg_value(HKEY_CURRENT_USER, gpu_pref, r"C:\Windows\explorer.exe"); }
+        if let Some(dx) = b.dx_global_settings { let _ = set_reg_string(HKEY_CURRENT_USER, gpu_pref, "DirectXUserGlobalSettings", &dx); } else { delete_reg_value(HKEY_CURRENT_USER, gpu_pref, "DirectXUserGlobalSettings"); }
 
-        if let Some(v) = b.game_mode {
-            let _ = set_reg_u32(HKEY_CURRENT_USER, r"Software\Microsoft\GameBar", "AutoGameModeEnabled", v);
-        }
-        if let Some(v) = b.game_dvr {
-            let _ = set_reg_u32(HKEY_CURRENT_USER, r"System\GameConfigStore", "GameDVR_Enabled", v);
-        }
+        if let Some(v) = b.game_mode { let _ = set_reg_u32(HKEY_CURRENT_USER, r"Software\Microsoft\GameBar", "AutoGameModeEnabled", v); }
+        if let Some(v) = b.game_dvr { let _ = set_reg_u32(HKEY_CURRENT_USER, r"System\GameConfigStore", "GameDVR_Enabled", v); }
         let dvr = r"Software\Microsoft\Windows\CurrentVersion\GameDVR";
-        if let Some(v) = b.app_capture {
-            let _ = set_reg_u32(HKEY_CURRENT_USER, dvr, "AppCaptureEnabled", v);
-        }
-        if let Some(v) = b.hist_capture {
-            let _ = set_reg_u32(HKEY_CURRENT_USER, dvr, "HistoricalCaptureEnabled", v);
-        }
+        if let Some(v) = b.app_capture { let _ = set_reg_u32(HKEY_CURRENT_USER, dvr, "AppCaptureEnabled", v); }
+        if let Some(v) = b.hist_capture { let _ = set_reg_u32(HKEY_CURRENT_USER, dvr, "HistoricalCaptureEnabled", v); }
 
         let mm_sys = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile";
-        if let Some(v) = b.mm_net_throttle {
-            let _ = set_reg_u32(HKEY_LOCAL_MACHINE, mm_sys, "NetworkThrottlingIndex", v);
-        }
-        if let Some(v) = b.mm_sys_resp {
-            let _ = set_reg_u32(HKEY_LOCAL_MACHINE, mm_sys, "SystemResponsiveness", v);
-        }
-        let games_key = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games";
-        if let Some(v) = b.mm_gpu_prio {
-            let _ = set_reg_u32(HKEY_LOCAL_MACHINE, games_key, "GPU Priority", v);
-        }
-        if let Some(v) = b.mm_prio {
-            let _ = set_reg_u32(HKEY_LOCAL_MACHINE, games_key, "Priority", v);
-        }
-        if let Some(v) = b.mm_sched {
-            let _ = set_reg_string(HKEY_LOCAL_MACHINE, games_key, "Scheduling Category", &v);
-        }
-        if let Some(v) = b.mm_sfio {
-            let _ = set_reg_string(HKEY_LOCAL_MACHINE, games_key, "SFIO Priority", &v);
-        }
+        if let Some(v) = b.mm_net_throttle { let _ = set_reg_u32(HKEY_LOCAL_MACHINE, mm_sys, "NetworkThrottlingIndex", v); }
+        if let Some(v) = b.mm_sys_resp { let _ = set_reg_u32(HKEY_LOCAL_MACHINE, mm_sys, "SystemResponsiveness", v); }
+        let games = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games";
+        if let Some(v) = b.mm_gpu_prio { let _ = set_reg_u32(HKEY_LOCAL_MACHINE, games, "GPU Priority", v); }
+        if let Some(v) = b.mm_prio { let _ = set_reg_u32(HKEY_LOCAL_MACHINE, games, "Priority", v); }
+        if let Some(v) = b.mm_sched { let _ = set_reg_string(HKEY_LOCAL_MACHINE, games, "Scheduling Category", &v); }
+        if let Some(v) = b.mm_sfio { let _ = set_reg_string(HKEY_LOCAL_MACHINE, games, "SFIO Priority", &v); }
         push_ok(&mut steps, "GPU & Gaming", "Restored original GPU, Game DVR, and MMCSS settings.");
 
-        // 3. Memory & Pagefile restore
         if let Some(pf) = b.paging_files {
-            let _ = set_reg_multi_string(
-                HKEY_LOCAL_MACHINE,
-                r"SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management",
-                "PagingFiles",
-                &pf,
-            );
+            let _ = set_reg_multi_string(HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management", "PagingFiles", &pf);
         }
         let mc_cmd = if b.mm_compression { "Enable-MMAgent -MemoryCompression" } else { "Disable-MMAgent -MemoryCompression" };
         let pc_cmd = if b.mm_page_combining { "Enable-MMAgent -PageCombining" } else { "Disable-MMAgent -PageCombining" };
         let ap_cmd = if b.mm_prelaunch { "Enable-MMAgent -ApplicationPreLaunch" } else { "Disable-MMAgent -ApplicationPreLaunch" };
-        let _ = run_powershell(&format!(
-            "{} -EA SilentlyContinue; {} -EA SilentlyContinue; {} -EA SilentlyContinue",
-            mc_cmd, pc_cmd, ap_cmd
-        ));
-        push_ok(&mut steps, "Memory", "Restored original pagefile and MMAgent settings.");
+        let _ = run_powershell(&format!("{} -EA SilentlyContinue; {} -EA SilentlyContinue; {} -EA SilentlyContinue", mc_cmd, pc_cmd, ap_cmd));
+        push_ok(&mut steps, "Memory & SSD", "Restored original Pagefile and MMAgent state.");
 
-        // 4. Network adapters restore
         for ad in &b.adapters {
             let safe_name = ad.name.replace('\'', "''");
-            let rsc_cmd = if ad.rsc_ipv4 {
-                format!("Enable-NetAdapterRsc -Name '{}' -EA SilentlyContinue", safe_name)
-            } else {
-                format!("Disable-NetAdapterRsc -Name '{}' -EA SilentlyContinue", safe_name)
-            };
+            let rsc_cmd = if ad.rsc_ipv4 { format!("Enable-NetAdapterRsc -Name '{}' -EA SilentlyContinue", safe_name) } else { format!("Disable-NetAdapterRsc -Name '{}' -EA SilentlyContinue", safe_name) };
             let dns_cmd = if ad.dns_dhcp || ad.dns_servers.is_empty() {
                 format!("Set-DnsClientServerAddress -InterfaceAlias '{}' -ResetServerAddresses -EA SilentlyContinue", safe_name)
             } else {
@@ -773,131 +714,46 @@ pub fn undo_gaming_optimizations(is_admin: bool) -> ActionReport {
                 format!("Set-DnsClientServerAddress -InterfaceAlias '{}' -ServerAddresses @({}) -EA SilentlyContinue", safe_name, list)
             };
             let _ = run_powershell(&format!("{}; {}; Clear-DnsClientCache", rsc_cmd, dns_cmd));
-
-            let if_path = format!(
-                r"SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\{}",
-                ad.guid
-            );
-            if let Some(v) = ad.tcp_ack_freq {
-                let _ = set_reg_u32(HKEY_LOCAL_MACHINE, &if_path, "TcpAckFrequency", v);
-            } else {
-                delete_reg_value(HKEY_LOCAL_MACHINE, &if_path, "TcpAckFrequency");
-            }
-            if let Some(v) = ad.tcp_no_delay {
-                let _ = set_reg_u32(HKEY_LOCAL_MACHINE, &if_path, "TCPNoDelay", v);
-            } else {
-                delete_reg_value(HKEY_LOCAL_MACHINE, &if_path, "TCPNoDelay");
-            }
+            let if_path = format!(r"SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\{}", ad.guid);
+            if let Some(v) = ad.tcp_ack_freq { let _ = set_reg_u32(HKEY_LOCAL_MACHINE, &if_path, "TcpAckFrequency", v); } else { delete_reg_value(HKEY_LOCAL_MACHINE, &if_path, "TcpAckFrequency"); }
+            if let Some(v) = ad.tcp_no_delay { let _ = set_reg_u32(HKEY_LOCAL_MACHINE, &if_path, "TCPNoDelay", v); } else { delete_reg_value(HKEY_LOCAL_MACHINE, &if_path, "TCPNoDelay"); }
         }
         let _ = run_hidden("netsh.exe", &["int", "tcp", "set", "global", "rsc=enabled"]);
         push_ok(&mut steps, "Network", "Restored original network adapter DNS, RSC, and TCP settings.");
 
-        // 5. UI & Services restore
-        if let Some(v) = b.widgets {
-            let _ = set_reg_u32(HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "TaskbarDa", v);
-        } else {
-            delete_reg_value(HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "TaskbarDa");
-        }
-        if let Some(v) = b.bg_apps_disabled {
-            let _ = set_reg_u32(HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications", "GlobalUserDisabled", v);
-        } else {
-            delete_reg_value(HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications", "GlobalUserDisabled");
-        }
-        if let Some(v) = b.ad_id {
-            let _ = set_reg_u32(HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo", "Enabled", v);
-        }
-        delete_reg_value(
-            HKEY_LOCAL_MACHINE,
-            r"SYSTEM\CurrentControlSet\Services\SysMain\Performance",
-            "Disable Performance Counters",
-        );
+        if let Some(v) = b.widgets { let _ = set_reg_u32(HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "TaskbarDa", v); } else { delete_reg_value(HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "TaskbarDa"); }
+        if let Some(v) = b.bg_apps_disabled { let _ = set_reg_u32(HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications", "GlobalUserDisabled", v); } else { delete_reg_value(HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications", "GlobalUserDisabled"); }
+        if let Some(v) = b.ad_id { let _ = set_reg_u32(HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo", "Enabled", v); }
 
-        let mut svc_restore_lines = Vec::new();
+        let mut svc_lines = Vec::new();
         for s in &b.services {
             let safe = s.name.replace('\'', "''");
-            let mode = match s.start_type.as_str() {
-                "Disabled" => "Disabled",
-                "Manual" => "Manual",
-                _ => "Automatic",
-            };
-            svc_restore_lines.push(format!(
-                "Set-Service -Name '{}' -StartupType {} -EA SilentlyContinue",
-                safe, mode
-            ));
+            let mode = match s.start_type.as_str() { "Disabled" => "Disabled", "Manual" => "Manual", _ => "Automatic" };
+            svc_lines.push(format!("Set-Service -Name '{}' -StartupType {} -EA SilentlyContinue", safe, mode));
             if s.was_running && mode != "Disabled" {
-                svc_restore_lines.push(format!("Start-Service -Name '{}' -EA SilentlyContinue", safe));
+                svc_lines.push(format!("Start-Service -Name '{}' -EA SilentlyContinue", safe));
             }
         }
-        if !svc_restore_lines.is_empty() {
-            let _ = run_powershell(&svc_restore_lines.join("; "));
-        }
-        push_ok(&mut steps, "System & Services", "Restored original UI flags and service states.");
+        if !svc_lines.is_empty() { let _ = run_powershell(&svc_lines.join("; ")); }
+        push_ok(&mut steps, "System & Bloat", "Restored original UI flags and service states.");
 
-        // 6. Hypervisor restore
         let _ = run_hidden("bcdedit.exe", &["/set", "hypervisorlaunchtype", &b.hypervisor_launch]);
-        delete_reg_value(
-            HKEY_LOCAL_MACHINE,
-            r"SYSTEM\CurrentControlSet\Control\DeviceGuard",
-            "EnableVirtualizationBasedSecurity",
-        );
-        push_ok(
-            &mut steps,
-            "VBS / Hypervisor",
-            format!("Restored hypervisorlaunchtype={}.", b.hypervisor_launch),
-        );
-
-        let _ = std::fs::remove_file(&bpath);
+        delete_reg_value(HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\DeviceGuard", "EnableVirtualizationBasedSecurity");
+        push_ok(&mut steps, "Advanced", format!("Restored hypervisorlaunchtype={}.", b.hypervisor_launch));
     } else {
-        // Safe universal Windows 11 defaults fallback when no backup.json exists
-        push_warn(
-            &mut steps,
-            "Backup",
-            "No prior backup.json found on this laptop — restoring safe Windows 11 defaults.",
-        );
+        push_warn(&mut steps, "Backup", "No backup.json found — restoring clean Windows 11 defaults.");
         let _ = run_hidden("powercfg.exe", &["/setactive", "381b4222-f694-41f0-9685-ff5bb260df2e"]);
-        delete_reg_value(
-            HKEY_CURRENT_USER,
-            r"Software\Microsoft\DirectX\UserGpuPreferences",
-            "DirectXUserGlobalSettings",
-        );
-        delete_reg_value(
-            HKEY_LOCAL_MACHINE,
-            r"SYSTEM\CurrentControlSet\Control\GraphicsDrivers",
-            "TdrDelay",
-        );
-        let _ = set_reg_u32(
-            HKEY_LOCAL_MACHINE,
-            r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games",
-            "Priority",
-            2,
-        );
-        let _ = set_reg_multi_string(
-            HKEY_LOCAL_MACHINE,
-            r"SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management",
-            "PagingFiles",
-            &[r"?:\pagefile.sys".to_string()],
-        );
-        let _ = run_powershell(
-            "Enable-MMAgent -MemoryCompression -EA SilentlyContinue; Enable-MMAgent -PageCombining -EA SilentlyContinue; Get-NetAdapter | Where-Object { $_.Status -eq 'Up' } | ForEach-Object { Enable-NetAdapterRsc -Name $_.Name -EA SilentlyContinue; Set-DnsClientServerAddress -InterfaceIndex $_.ifIndex -ResetServerAddresses -EA SilentlyContinue }; netsh int tcp set global rsc=enabled | Out-Null; Clear-DnsClientCache",
-        );
+        delete_reg_value(HKEY_CURRENT_USER, r"Software\Microsoft\DirectX\UserGpuPreferences", "DirectXUserGlobalSettings");
+        delete_reg_value(HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\GraphicsDrivers", "TdrDelay");
+        let _ = set_reg_u32(HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games", "Priority", 2);
+        let _ = set_reg_multi_string(HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management", "PagingFiles", &[r"?:\pagefile.sys".to_string()]);
+        let _ = run_powershell("Enable-MMAgent -MemoryCompression -EA SilentlyContinue; Enable-MMAgent -PageCombining -EA SilentlyContinue; Get-NetAdapter | Where-Object { $_.Status -eq 'Up' } | ForEach-Object { Enable-NetAdapterRsc -Name $_.Name -EA SilentlyContinue; Set-DnsClientServerAddress -InterfaceIndex $_.ifIndex -ResetServerAddresses -EA SilentlyContinue }; netsh int tcp set global rsc=enabled | Out-Null; Clear-DnsClientCache");
         let _ = run_hidden("bcdedit.exe", &["/set", "hypervisorlaunchtype", "auto"]);
-        delete_reg_value(
-            HKEY_LOCAL_MACHINE,
-            r"SYSTEM\CurrentControlSet\Control\DeviceGuard",
-            "EnableVirtualizationBasedSecurity",
-        );
-        push_ok(
-            &mut steps,
-            "Defaults",
-            "Restored Windows Balanced power plan, DHCP DNS, RSC, System Managed Pagefile, and Hypervisor Auto.",
-        );
+        delete_reg_value(HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\DeviceGuard", "EnableVirtualizationBasedSecurity");
+        push_ok(&mut steps, "Defaults", "Restored Windows Balanced power plan, DHCP DNS, RSC, System Managed Pagefile & Hypervisor Auto.");
     }
 
-    ActionReport {
-        success: true,
-        needs_reboot: true,
-        steps,
-    }
+    ActionReport { success: true, needs_reboot: true, steps }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -909,67 +765,50 @@ pub struct GuideSection {
 
 pub fn build_dynamic_gaming_guide(profile: &LaptopProfile) -> Vec<GuideSection> {
     let mut sections = Vec::new();
-
-    // 1. GPU Control Panel Guide tailored to detected GPU Vendor!
     let fps_cap = profile.display_refresh_hz;
     let vrr_cap = if fps_cap >= 60 { fps_cap.saturating_sub(3) } else { fps_cap };
 
     match profile.primary_gpu_vendor.as_str() {
-        "NVIDIA" => {
-            sections.push(GuideSection {
-                title: format!("NVIDIA Control Panel ({})", profile.primary_gpu_name),
-                subtitle: format!("Detected {:.0} GB VRAM · {} @ {}Hz", profile.primary_vram_gb, profile.display_resolution, fps_cap),
-                tips: vec![
-                    "Low Latency Mode: ON globally (in-game NVIDIA Reflex On + Boost overrides this automatically).".into(),
-                    "Power Management Mode: Normal globally (cool idle) → set 'Prefer Maximum Performance' per-game under Program Settings.".into(),
-                    "Shader Cache Size: 10 GB or Unlimited (eliminates Unreal Engine 5 / DX12 shader stutters).".into(),
-                    "Texture Filtering — Quality: High Performance | Trilinear Optimization: ON | Threaded Optimization: Auto.".into(),
-                    format!("PhysX Processor: Set explicitly to {}.", profile.primary_gpu_name),
-                ],
-            });
-        }
-        "AMD" => {
-            sections.push(GuideSection {
-                title: format!("AMD Software: Adrenalin ({})", profile.primary_gpu_name),
-                subtitle: format!("Detected {:.0} GB VRAM · {} @ {}Hz", profile.primary_vram_gb, profile.display_resolution, fps_cap),
-                tips: vec![
-                    "Radeon Anti-Lag / Anti-Lag 2: Enabled for competitive games (reduces input latency).".into(),
-                    "Radeon Chill & Radeon Boost: Disabled for competitive consistency (prevents dynamic resolution blur).".into(),
-                    "Texture Filtering Quality: Performance | Surface Format Optimization: Enabled.".into(),
-                    "Wait for Vertical Refresh: Off unless application specifies (enable FreeSync if display supports VRR).".into(),
-                    "Shader Cache: Keep AMD Optimized (only reset if games stutter after a driver upgrade).".into(),
-                ],
-            });
-        }
-        _ => {
-            sections.push(GuideSection {
-                title: format!("Intel Graphics Software ({})", profile.primary_gpu_name),
-                subtitle: format!("Detected {} @ {}Hz", profile.display_resolution, fps_cap),
-                tips: vec![
-                    "Keep Intel Arc / Xe graphics drivers up to date (major DX11/DX12 performance gains per release).".into(),
-                    "Low Latency Mode: On (or On + Boost where supported).".into(),
-                    "Use Intel XeSS or FSR Quality upscaling in modern games to keep frame rates smooth.".into(),
-                    "Enable Dual-Channel RAM if possible — Intel integrated/hybrid graphics scale heavily with memory bandwidth.".into(),
-                ],
-            });
-        }
+        "NVIDIA" => sections.push(GuideSection {
+            title: format!("NVIDIA Control Panel ({})", profile.primary_gpu_name),
+            subtitle: format!("{:.0} GB VRAM · {} @ {}Hz", profile.primary_vram_gb, profile.display_resolution, fps_cap),
+            tips: vec![
+                "Low Latency Mode: ON globally (in-game NVIDIA Reflex On + Boost overrides automatically).".into(),
+                "Power Management Mode: Normal globally → Prefer Maximum Performance per-game under Program Settings.".into(),
+                "Shader Cache Size: 10 GB or Unlimited (eliminates UE5 / DX12 shader stutters).".into(),
+                "Texture Filtering — Quality: High Performance | Trilinear Optimization: ON | Threaded Optimization: Auto.".into(),
+                format!("PhysX Processor: Set to {}.", profile.primary_gpu_name),
+            ],
+        }),
+        "AMD" => sections.push(GuideSection {
+            title: format!("AMD Adrenalin ({})", profile.primary_gpu_name),
+            subtitle: format!("{:.0} GB VRAM · {} @ {}Hz", profile.primary_vram_gb, profile.display_resolution, fps_cap),
+            tips: vec![
+                "Radeon Anti-Lag / Anti-Lag 2: Enabled for competitive shooters.".into(),
+                "Radeon Chill & Radeon Boost: Disabled for steady frame pacing.".into(),
+                "Texture Filtering Quality: Performance | Surface Format Optimization: Enabled.".into(),
+                "Wait for Vertical Refresh: Off unless application specifies (enable FreeSync if display supports VRR).".into(),
+            ],
+        }),
+        _ => sections.push(GuideSection {
+            title: format!("Intel Graphics ({})", profile.primary_gpu_name),
+            subtitle: format!("{} @ {}Hz", profile.display_resolution, fps_cap),
+            tips: vec![
+                "Keep Intel Arc / Xe drivers current for major DX11/DX12 FPS gains.".into(),
+                "Low Latency Mode: On (or On + Boost where supported).".into(),
+                "Use Intel XeSS or FSR Quality upscaling for smooth frame times.".into(),
+            ],
+        }),
     }
 
-    // 2. In-Game Graphics Guide tailored to exact VRAM & Refresh Rate!
     let vram_tip = if profile.primary_vram_gb > 0.0 && profile.primary_vram_gb <= 4.5 {
-        "Texture Quality: Low–Medium (4 GB VRAM limit — keep textures modest to prevent stutter spikes)."
+        "Texture Quality: Low–Medium (4 GB VRAM limit — prevents sudden stutter spikes)."
     } else if profile.primary_vram_gb <= 6.5 {
-        "Texture Quality: Medium (6 GB VRAM sweet spot — stays under 5.5 GB and prevents sudden 1% low drops)."
+        "Texture Quality: Medium (6 GB VRAM sweet spot — stays under 5.5 GB for smooth 1% lows)."
     } else if profile.primary_vram_gb <= 8.5 {
-        "Texture Quality: High (8 GB VRAM handles High textures smoothly in most 1080p/1440p games)."
+        "Texture Quality: High (8 GB VRAM handles High textures smoothly in most titles)."
     } else {
-        "Texture Quality: High–Ultra (ample VRAM available — prioritize smooth shadows/GI for high FPS)."
-    };
-
-    let upscaler_tip = match profile.primary_gpu_vendor.as_str() {
-        "NVIDIA" => "Upscaling: NVIDIA DLSS → Quality (or Balanced in heavy UE5 titles). Frame Gen OFF in competitive shooters.",
-        "AMD" => "Upscaling: AMD FSR 2/3 → Quality (or XeSS). Frame Gen OFF in competitive shooters.",
-        _ => "Upscaling: Intel XeSS or FSR → Quality/Balanced to maintain stable frame times.",
+        "Texture Quality: High–Ultra (plenty of VRAM headroom)."
     };
 
     sections.push(GuideSection {
@@ -977,42 +816,19 @@ pub fn build_dynamic_gaming_guide(profile: &LaptopProfile) -> Vec<GuideSection> 
         subtitle: format!("Auto-tuned for {:.0} GB VRAM & {:.0} GB RAM", profile.primary_vram_gb, profile.ram_total_gb),
         tips: vec![
             vram_tip.into(),
-            upscaler_tip.into(),
-            "Shadows, Global Illumination, Reflections & Volumetric Fog: Low (biggest FPS & 1% low gain on laptops).".into(),
-            format!(
-                "In-Game FPS Cap: Cap at {} FPS (or {} FPS with G-SYNC/FreeSync VRR) so the GPU doesn't hit 99% and add input lag.",
-                fps_cap, vrr_cap
-            ),
-            "Display Mode: Fullscreen or Borderless Fullscreen (Windows 11 Windowed Optimizations is enabled by this app).".into(),
+            "Shadows, Global Illumination, Reflections & Volumetric Fog: Low (biggest laptop FPS boost).".into(),
+            format!("In-Game FPS Cap: {} FPS (or {} FPS with G-SYNC/FreeSync VRR) to keep GPU under 99% latency wall.", fps_cap, vrr_cap),
+            "Display Mode: Fullscreen or Borderless Fullscreen (Flip-Model Windowed Optimizations enabled).".into(),
         ],
     });
 
-    // 3. Laptop CPU, RAM & Thermal Guide tailored to detected CPU & RAM!
-    let cpu_tip = match profile.cpu_vendor.as_str() {
-        "Intel" => "Intel Mobile CPU: Keep C-states ON (done by this app) so Intel Turbo Boost shifts power/thermal headroom to active gaming cores.",
-        "AMD" => "AMD Ryzen Mobile CPU: Keep C-states ON (done by this app) so Precision Boost 2 reaches maximum boost clocks without thermal throttling.",
-        _ => "Always play plugged into AC power so the CPU/GPU power limits unlock fully.",
-    };
-
-    let ram_tip = if profile.ram_channels == "Single-Channel" {
-        "WARNING: Single-Channel RAM detected! Adding a matching 2nd RAM stick is the single biggest FPS upgrade (+15–30%)."
-    } else if profile.ram_total_gb <= 10.0 {
-        "8 GB RAM detected: Close Chrome/browsers before launching games and keep Memory Compression ON (enabled by this app)."
-    } else if profile.ram_total_gb <= 18.0 {
-        "16 GB Dual-Channel RAM: Enable Browser Memory Saver and keep Memory Compression ON + System Managed Pagefile."
-    } else {
-        "32+ GB Dual-Channel RAM: Plenty of headroom for gaming + streaming + background apps simultaneously."
-    };
-
     sections.push(GuideSection {
-        title: format!("Laptop Thermals & Hardware ({} {})", profile.manufacturer, profile.model),
+        title: format!("Laptop Thermals ({} {})", profile.manufacturer, profile.model),
         subtitle: format!("{} ({}C/{}T) · {:.0} GB {} RAM", profile.cpu_vendor, profile.physical_cores, profile.logical_threads, profile.ram_total_gb, profile.ram_channels),
         tips: vec![
-            cpu_tip.into(),
-            ram_tip.into(),
-            "Always game plugged in on AC power; set your OEM app (MSI Center / Armoury Crate / Vantage / Omen) to Performance/Turbo fan profile.".into(),
-            "Elevate the back of the laptop by 2–3 cm (or use a stand/cooling pad) — typically drops CPU & NVMe SSD temps by 6–10°C.".into(),
-            "If your laptop gets too loud or hot (>90°C CPU), turn on 'Cool Mode' in this app to lower temps with minimal FPS impact.".into(),
+            "Always play plugged into AC power so CPU/GPU turbo limits unlock fully.".into(),
+            "Raise the rear of your laptop 2–3 cm (or use a stand) to drop CPU & NVMe SSD temps by 6–10°C.".into(),
+            "Enable Cool Mode inside VoltOpt if CPU exceeds 90°C or fans feel too loud.".into(),
         ],
     });
 

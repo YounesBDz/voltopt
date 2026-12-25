@@ -5,8 +5,9 @@ mod system;
 
 use chrono::Local;
 use optimizer::{
-    apply_gaming_optimizations, build_dynamic_gaming_guide, undo_gaming_optimizations,
-    ActionReport, ApplyOptions, GuideSection,
+    apply_gaming_optimizations, build_dynamic_gaming_guide, export_backup_copy, read_backup_info,
+    save_backup_snapshot, toggle_single_setting, undo_gaming_optimizations, ActionReport,
+    ApplyOptions, BackupInfo, GuideSection,
 };
 use std::sync::Mutex;
 use sysinfo::System;
@@ -49,6 +50,28 @@ fn get_gaming_guide(state: State<'_, AppState>) -> Vec<GuideSection> {
 }
 
 #[tauri::command]
+fn get_backup_info() -> BackupInfo {
+    read_backup_info()
+}
+
+#[tauri::command]
+fn create_backup_now(state: State<'_, AppState>) -> Result<BackupInfo, String> {
+    let profile = state.profile.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    save_backup_snapshot(&profile, true)
+}
+
+#[tauri::command]
+fn export_backup_file() -> Result<String, String> {
+    export_backup_copy()
+}
+
+#[tauri::command]
+fn toggle_setting(id: String, enable: bool, state: State<'_, AppState>) -> ActionReport {
+    let profile = state.profile.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    toggle_single_setting(&id, enable, state.is_admin, &profile)
+}
+
+#[tauri::command]
 fn run_ping_test() -> Vec<PingResult> {
     run_ping_diagnostics()
 }
@@ -83,7 +106,7 @@ fn save_audit_report(report_text: String) -> Result<String, String> {
     if !dir.exists() {
         dir = std::env::temp_dir();
     }
-    let filename = format!("Laptop-Audit-Report_{}.txt", Local::now().format("%Y-%m-%d_%H-%M-%S"));
+    let filename = format!("VoltOpt-Audit_{}.txt", Local::now().format("%Y-%m-%d_%H-%M-%S"));
     let path = dir.join(filename);
     std::fs::write(&path, &report_text).map_err(|e| format!("Failed to save report: {}", e))?;
     Ok(path.to_string_lossy().to_string())
@@ -116,6 +139,10 @@ fn main() {
             get_live_telemetry,
             get_tweak_statuses,
             get_gaming_guide,
+            get_backup_info,
+            create_backup_now,
+            export_backup_file,
+            toggle_setting,
             run_ping_test,
             run_deep_audit,
             apply_optimizations,
@@ -124,5 +151,5 @@ fn main() {
             relaunch_as_admin,
         ])
         .run(tauri::generate_context!())
-        .expect("error while running Laptop Gaming Optimizer");
+        .expect("error while running VoltOpt");
 }

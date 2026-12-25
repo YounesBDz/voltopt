@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Laptop Gaming Optimizer",
-  "version": "2.0.0",
-  "identifier": "com.youness.laptopgamingopt",
+  "productName": "VoltOpt",
+  "version": "2.1.0",
+  "identifier": "com.youness.voltopt",
   "build": {
     "frontendDist": "../ui"
   },
@@ -10,14 +10,14 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "Laptop Gaming Optimizer — Universal Hardware Audit & Tuner",
-        "width": 1200,
-        "height": 800,
-        "minWidth": 960,
-        "minHeight": 640,
+        "title": "VoltOpt — Universal Laptop Gaming Optimizer",
+        "width": 1220,
+        "height": 820,
+        "minWidth": 760,
+        "minHeight": 580,
         "resizable": true,
         "center": true,
-        "backgroundColor": "#0F0F23"
+        "backgroundColor": "#0B0B1A"
       }
     ],
     "security": {

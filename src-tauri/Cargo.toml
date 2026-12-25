@@ -1,8 +1,8 @@
 [package]
-name = "pc-gaming-opt"
-version = "2.0.0"
-description = "Universal Laptop Gaming Optimizer & Deep Hardware Audit Desktop App"
-authors = ["YOUNESS"]
+name = "voltopt"
+version = "2.1.0"
+description = "VoltOpt — Universal Offline Laptop Gaming Optimizer & Hardware Auditor"
+authors = ["YounesBDz"]
 license = "MIT"
 edition = "2021"
 

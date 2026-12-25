@@ -13,9 +13,16 @@ pub fn backup_file_path() -> PathBuf {
     let base = std::env::var("LOCALAPPDATA")
         .map(PathBuf::from)
         .unwrap_or_else(|_| std::env::temp_dir());
-    let dir = base.join("LaptopGamingOptimizer");
+    let dir = base.join("VoltOpt");
     let _ = std::fs::create_dir_all(&dir);
-    dir.join("backup.json")
+    let primary = dir.join("backup.json");
+    if !primary.exists() {
+        let legacy = base.join("LaptopGamingOptimizer").join("backup.json");
+        if legacy.exists() {
+            let _ = std::fs::copy(&legacy, &primary);
+        }
+    }
+    primary
 }
 
 pub fn run_hidden(program: &str, args: &[&str]) -> Result<String, String> {
@@ -84,7 +91,7 @@ pub fn parse_powercfg_ac(sub: &str, guid: &str) -> Option<u32> {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DetectedGpu {
     pub name: String,
-    pub vendor: String, // "NVIDIA" | "AMD" | "Intel" | "Other"
+    pub vendor: String,
     pub driver: String,
     pub vram_gb: f64,
     pub is_dedicated: bool,
@@ -97,12 +104,12 @@ pub struct LaptopProfile {
     pub manufacturer: String,
     pub model: String,
     pub is_laptop: bool,
-    pub cpu_vendor: String, // "Intel" | "AMD" | "ARM" | "Other"
+    pub cpu_vendor: String,
     pub cpu_name: String,
     pub physical_cores: u32,
     pub logical_threads: u32,
     pub ram_total_gb: f64,
-    pub ram_channels: String, // "Dual-Channel" | "Single-Channel" | "Unknown"
+    pub ram_channels: String,
     pub ram_speed_mhz: u32,
     pub gpus: Vec<DetectedGpu>,
     pub primary_gpu_name: String,
@@ -111,7 +118,7 @@ pub struct LaptopProfile {
     pub display_refresh_hz: u32,
     pub display_resolution: String,
     pub active_net_name: String,
-    pub active_net_type: String, // "Wi-Fi" | "Ethernet"
+    pub active_net_type: String,
     pub battery_pct: Option<u32>,
     pub on_ac_power: bool,
     pub has_backup: bool,
@@ -129,7 +136,6 @@ $ramSpeed = if ($dimms.Count -gt 0) { [int]($dimms | Measure-Object ConfiguredCl
 if ($ramSpeed -eq 0 -and $dimms.Count -gt 0) { $ramSpeed = [int]($dimms | Measure-Object Speed -Maximum).Maximum }
 $channels = if ($dimms.Count -ge 2) { 'Dual-Channel' } elseif ($dimms.Count -eq 1) { 'Single-Channel' } else { 'Unknown' }
 
-# Accurate GPU VRAM lookup from registry qwMemorySize (handles >4GB GPUs unlike 32-bit AdapterRAM)
 $vramMap = @{}
 Get-ChildItem 'HKLM:\SYSTEM\ControlSet001\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}' -ErrorAction SilentlyContinue | ForEach-Object {
   $p = Get-ItemProperty $_.PSPath -ErrorAction SilentlyContinue
@@ -161,8 +167,8 @@ $gpus = @(Get-CimInstance Win32_VideoController | ForEach-Object {
 })
 
 $net = Get-NetAdapter | Where-Object { $_.Status -eq 'Up' } | Select-Object -First 1
-$netName = if ($net) { $net.Name } else { 'None' }
-$netType = if ($net -and ($net.Name -match 'Wi-Fi|WLAN|Wireless' -or $net.InterfaceDescription -match 'Wi-Fi|Wireless|802\.11')) { 'Wi-Fi' } elseif ($net) { 'Ethernet' } else { 'None' }
+$netName = if ($net) { $net.Name } else { 'Offline' }
+$netType = if ($net -and ($net.Name -match 'Wi-Fi|WLAN|Wireless' -or $net.InterfaceDescription -match 'Wi-Fi|Wireless|802\.11')) { 'Wi-Fi' } elseif ($net) { 'Ethernet' } else { 'Offline' }
 
 $cpuName = if ($cpu) { $cpu.Name.Trim() } else { 'Unknown CPU' }
 $cpuVendor = if ($cpuName -match 'Intel') { 'Intel' } elseif ($cpuName -match 'AMD|Ryzen') { 'AMD' } elseif ($cpuName -match 'Snapdragon|Qualcomm|ARM') { 'ARM' } else { 'Other' }
@@ -186,8 +192,8 @@ $cpuVendor = if ($cpuName -match 'Intel') { 'Intel' } elseif ($cpuName -match 'A
 } | ConvertTo-Json -Depth 4 -Compress
 "#;
 
-    let raw = run_powershell(ps).ok();
-    let v: serde_json::Value = raw
+    let v: serde_json::Value = run_powershell(ps)
+        .ok()
         .and_then(|s| serde_json::from_str(&s).ok())
         .unwrap_or_else(|| serde_json::json!({}));
 
@@ -200,19 +206,10 @@ $cpuVendor = if ($cpuName -match 'Intel') { 'Intel' } elseif ($cpuName -match 'A
         })
         .unwrap_or_default();
 
-    // Prefer dedicated GPU as primary gaming GPU, else first GPU
-    let primary_gpu = gpus
-        .iter()
-        .find(|g| g.is_dedicated)
-        .or_else(|| gpus.first());
-
-    let display_gpu = gpus
-        .iter()
-        .find(|g| g.refresh_hz > 0)
-        .or(primary_gpu);
+    let primary_gpu = gpus.iter().find(|g| g.is_dedicated).or_else(|| gpus.first());
+    let display_gpu = gpus.iter().find(|g| g.refresh_hz > 0).or(primary_gpu);
 
     let mut primary_vram_gb = primary_gpu.map(|g| g.vram_gb).unwrap_or(0.0);
-    // Refine NVIDIA VRAM via nvidia-smi if available
     if primary_gpu.map(|g| g.vendor.as_str()) == Some("NVIDIA") {
         if let Some(nv) = query_nvidia_smi() {
             if nv.vram_total_mb > 0 {
@@ -223,7 +220,7 @@ $cpuVendor = if ($cpuName -match 'Intel') { 'Intel' } elseif ($cpuName -match 'A
 
     LaptopProfile {
         manufacturer: v["manufacturer"].as_str().unwrap_or("Laptop").to_string(),
-        model: v["model"].as_str().unwrap_or("Windows System").to_string(),
+        model: v["model"].as_str().unwrap_or("Windows Laptop").to_string(),
         is_laptop: v["is_laptop"].as_bool().unwrap_or(true),
         cpu_vendor: v["cpu_vendor"].as_str().unwrap_or("Other").to_string(),
         cpu_name: v["cpu_name"].as_str().unwrap_or("Unknown CPU").to_string(),
@@ -245,8 +242,8 @@ $cpuVendor = if ($cpuName -match 'Intel') { 'Intel' } elseif ($cpuName -match 'A
             .filter(|s| !s.is_empty())
             .unwrap_or_else(|| "1920x1080".into()),
         gpus,
-        active_net_name: v["active_net_name"].as_str().unwrap_or("None").to_string(),
-        active_net_type: v["active_net_type"].as_str().unwrap_or("None").to_string(),
+        active_net_name: v["active_net_name"].as_str().unwrap_or("Offline").to_string(),
+        active_net_type: v["active_net_type"].as_str().unwrap_or("Offline").to_string(),
         battery_pct: v["battery_pct"].as_u64().map(|x| x as u32),
         on_ac_power: v["on_ac_power"].as_bool().unwrap_or(true),
         has_backup: backup_file_path().exists(),
@@ -352,7 +349,6 @@ pub fn collect_live_telemetry(
         0.0
     };
 
-    // Universal GPU telemetry: live nvidia-smi for NVIDIA, or detected AMD/Intel fallback!
     let gpu = if let Some(nv) = query_nvidia_smi() {
         Some(GpuTelemetry {
             name: nv.name,
@@ -411,10 +407,14 @@ pub struct TweakCheckItem {
     pub id: String,
     pub category: String,
     pub label: String,
+    pub description: String,
     pub current: String,
     pub recommended: String,
+    pub enabled: bool,
     pub optimal: bool,
-    pub impact: String,
+    pub counts_toward_score: bool,
+    pub impact: String, // "High" | "Medium" | "Thermal" | "Caution"
+    pub needs_reboot: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -432,94 +432,162 @@ pub fn collect_tweak_statuses() -> TweakStatusSnapshot {
     let sub_proc = "54533251-82be-4824-96c1-47b60b740d00";
     let sub_pci = "501a4d13-42af-4429-9fd1-a8218c268e20";
     let sub_wifi = "19cbb8fa-5279-450e-9fac-8a3d5fedd0c1";
+    let sub_usb = "2a737441-1930-4402-8d77-b2bebba308a3";
 
-    // 1. CPU C-states (AC)
+    // 1. CPU Idle C-States (AC)
     let idle_disable = parse_powercfg_ac(sub_proc, "5d76a2ca-e8c0-402f-a133-2158492d58ad");
+    let cstates_on = idle_disable.unwrap_or(0) == 0;
     items.push(TweakCheckItem {
         id: "cstates".into(),
         category: "CPU & Power".into(),
         label: "CPU Idle C-States (AC)".into(),
-        current: match idle_disable {
-            Some(0) => "Enabled (0)".into(),
-            Some(1) => "Disabled (1) — Limits Boost".into(),
-            _ => "Default (Enabled)".into(),
-        },
+        description: "Allows idle CPU cores to sleep so Intel Turbo Boost & AMD Precision Boost 2 hit peak gaming clocks without overheating.".into(),
+        current: if cstates_on { "Enabled (0)".into() } else { "Disabled (1) — Limits Boost".into() },
         recommended: "Enabled (0)".into(),
-        optimal: idle_disable.unwrap_or(0) == 0,
+        enabled: cstates_on,
+        optimal: cstates_on,
+        counts_toward_score: true,
         impact: "High".into(),
+        needs_reboot: false,
     });
 
     // 2. AC Min / Max Processor State
     let min_proc = parse_powercfg_ac(sub_proc, "893dee8e-2bef-41e0-89c6-b55d0929964c");
     let max_proc = parse_powercfg_ac(sub_proc, "bc5038f7-23e0-4960-96da-33abaf5935ec");
+    let min_max_ok = min_proc.map(|v| v <= 10).unwrap_or(false) && max_proc.unwrap_or(100) == 100;
     items.push(TweakCheckItem {
-        id: "min_max_proc".into(),
+        id: "cpu_min_max".into(),
         category: "CPU & Power".into(),
-        label: "AC CPU Min / Max State".into(),
-        current: format!(
-            "Min={}% | Max={}%",
-            min_proc.map(|v| v.to_string()).unwrap_or_else(|| "?".into()),
-            max_proc.map(|v| v.to_string()).unwrap_or_else(|| "?".into())
-        ),
+        label: "AC CPU Min 5% / Max 100%".into(),
+        description: "Drops idle clocks down to 5% to stay cool at desktop while keeping full 100% turbo unlocked under game load.".into(),
+        current: format!("Min={}% | Max={}%", min_proc.unwrap_or(0), max_proc.unwrap_or(100)),
         recommended: "Min=5% | Max=100%".into(),
-        optimal: min_proc.map(|v| v <= 10).unwrap_or(false) && max_proc.unwrap_or(100) == 100,
+        enabled: min_max_ok,
+        optimal: min_max_ok,
+        counts_toward_score: true,
         impact: "High".into(),
+        needs_reboot: false,
     });
 
-    // 3. AC Core Parking + PCIe ASPM + Wi-Fi Power
+    // 3. AC Core Unparking (100%)
     let cp_min = parse_powercfg_ac(sub_proc, "0cc5b647-c1df-4637-891a-dec35c318583");
-    let aspm = parse_powercfg_ac(sub_pci, "ee12f906-d277-404b-b6da-e5fa1a576df5");
-    let wifi_ps = parse_powercfg_ac(sub_wifi, "12bbebe6-58d6-4636-95bb-3217ef867c1a");
+    let unparked = cp_min == Some(100);
     items.push(TweakCheckItem {
         id: "core_parking".into(),
         category: "CPU & Power".into(),
-        label: "AC Unparking, PCIe & Wi-Fi Power".into(),
-        current: format!(
-            "Unpark={}% | ASPM={} | WiFiPS={}",
-            cp_min.unwrap_or(0),
-            aspm.unwrap_or(0),
-            wifi_ps.unwrap_or(0)
-        ),
-        recommended: "Unpark=100% | ASPM=0 | WiFiPS=0".into(),
-        optimal: cp_min == Some(100) && aspm.unwrap_or(0) == 0 && wifi_ps.unwrap_or(0) == 0,
+        label: "AC Core Unparking (100%)".into(),
+        description: "Keeps all P-cores & E-cores unparked on AC power to eliminate core-wakeup micro-stutters while C-states still keep idle cool.".into(),
+        current: format!("{}% unparked", cp_min.unwrap_or(0)),
+        recommended: "100% unparked".into(),
+        enabled: unparked,
+        optimal: unparked,
+        counts_toward_score: true,
         impact: "High".into(),
+        needs_reboot: false,
     });
 
-    // 4. HAGS + Windowed Game Optimizations + Explorer off dGPU
+    // 4. PCIe ASPM, Wi-Fi & USB AC Max Performance
+    let aspm = parse_powercfg_ac(sub_pci, "ee12f906-d277-404b-b6da-e5fa1a576df5").unwrap_or(0);
+    let wifi_ps = parse_powercfg_ac(sub_wifi, "12bbebe6-58d6-4636-95bb-3217ef867c1a").unwrap_or(0);
+    let usb_susp = parse_powercfg_ac(sub_usb, "48e6b7a6-50f5-4782-a5d4-53bb8f07e226").unwrap_or(0);
+    let io_ok = aspm == 0 && wifi_ps == 0 && usb_susp == 0;
+    items.push(TweakCheckItem {
+        id: "power_io".into(),
+        category: "CPU & Power".into(),
+        label: "PCIe, Wi-Fi & USB AC Max Perf".into(),
+        description: "Turns off AC PCIe power saving (ASPM), Wi-Fi power saving, and USB Selective Suspend to prevent mouse/audio/ping hiccups.".into(),
+        current: format!("ASPM={} | WiFiPS={} | USB={}", aspm, wifi_ps, usb_susp),
+        recommended: "0 / 0 / 0".into(),
+        enabled: io_ok,
+        optimal: io_ok,
+        counts_toward_score: true,
+        impact: "Medium".into(),
+        needs_reboot: false,
+    });
+
+    // 5. Cool Mode (Optional Thermal Profile)
+    let epp = parse_powercfg_ac(sub_proc, "36687f9e-e3a5-4dbf-b1dc-15eb381c6863").unwrap_or(0);
+    let cool_on = epp >= 15;
+    items.push(TweakCheckItem {
+        id: "cool_mode".into(),
+        category: "CPU & Power".into(),
+        label: "Cool Mode (Lower Laptop Temps)".into(),
+        description: "Optional: Sets AC Energy Performance Preference (EPP=20) & Efficient Aggressive Boost to drop CPU/SSD heat and fan noise on thin laptops.".into(),
+        current: if cool_on { format!("ON (EPP={})", epp) } else { format!("OFF — Max Perf (EPP={})", epp) },
+        recommended: "Optional (ON if hot)".into(),
+        enabled: cool_on,
+        optimal: true,
+        counts_toward_score: false,
+        impact: "Thermal".into(),
+        needs_reboot: false,
+    });
+
+    // 6. HAGS
     let hags = reg_get_u32(
         HKEY_LOCAL_MACHINE,
         r"SYSTEM\CurrentControlSet\Control\GraphicsDrivers",
         "HwSchMode",
     )
     .unwrap_or(1);
+    let hags_on = hags == 2;
+    items.push(TweakCheckItem {
+        id: "hags".into(),
+        category: "GPU & Gaming".into(),
+        label: "Hardware-Accelerated GPU Scheduling".into(),
+        description: "Offloads GPU frame scheduling to dedicated GPU hardware for lower latency and required support for DLSS/FSR Frame Generation.".into(),
+        current: if hags_on { "Enabled (2)".into() } else { format!("Disabled ({})", hags) },
+        recommended: "Enabled (2)".into(),
+        enabled: hags_on,
+        optimal: hags_on,
+        counts_toward_score: true,
+        impact: "High".into(),
+        needs_reboot: true,
+    });
+
+    // 7. Windowed Game Optimizations + VRR
     let dx_global = reg_get_string(
         HKEY_CURRENT_USER,
         r"Software\Microsoft\DirectX\UserGpuPreferences",
         "DirectXUserGlobalSettings",
     )
     .unwrap_or_default();
+    let win_opt_on = dx_global.contains("SwapEffectUpgradeEnable=1");
+    items.push(TweakCheckItem {
+        id: "windowed_opt".into(),
+        category: "GPU & Gaming".into(),
+        label: "Windowed Game Optimizations + VRR".into(),
+        description: "Upgrades DX10/DX11 borderless & windowed games to modern flip-model presentation, reducing input lag by 1-2 frames.".into(),
+        current: if win_opt_on { "Enabled (Flip-Model + VRR)".into() } else { "Disabled".into() },
+        recommended: "Enabled".into(),
+        enabled: win_opt_on,
+        optimal: win_opt_on,
+        counts_toward_score: true,
+        impact: "High".into(),
+        needs_reboot: false,
+    });
+
+    // 8. Explorer off Dedicated VRAM
     let explorer_dgpu = reg_get_string(
         HKEY_CURRENT_USER,
         r"Software\Microsoft\DirectX\UserGpuPreferences",
         r"C:\Windows\explorer.exe",
     );
-    let win_opt_on = dx_global.contains("SwapEffectUpgradeEnable=1");
+    let vram_clean = explorer_dgpu.is_none();
     items.push(TweakCheckItem {
-        id: "gpu_pipeline".into(),
+        id: "explorer_vram".into(),
         category: "GPU & Gaming".into(),
-        label: "HAGS, Windowed Opt & VRAM Hygiene".into(),
-        current: format!(
-            "HAGS={} | WinOpt={} | ExplorerVRAM={}",
-            if hags == 2 { "ON" } else { "OFF" },
-            if win_opt_on { "ON" } else { "OFF" },
-            if explorer_dgpu.is_none() { "Clean" } else { "Forced dGPU" }
-        ),
-        recommended: "HAGS=ON | WinOpt=ON | Clean".into(),
-        optimal: hags == 2 && win_opt_on && explorer_dgpu.is_none(),
+        label: "Keep Desktop Explorer Off dGPU VRAM".into(),
+        description: "Ensures Windows Explorer stays on integrated graphics instead of wasting precious dedicated GPU VRAM (crucial on 4-8 GB laptop GPUs).".into(),
+        current: if vram_clean { "Clean (Auto / iGPU)".into() } else { "Forced on dGPU".into() },
+        recommended: "Clean (Auto / iGPU)".into(),
+        enabled: vram_clean,
+        optimal: vram_clean,
+        counts_toward_score: true,
         impact: "High".into(),
+        needs_reboot: false,
     });
 
-    // 5. Game Mode + Game DVR
+    // 9. Game Mode ON & Game DVR OFF
     let game_mode = reg_get_u32(HKEY_CURRENT_USER, r"Software\Microsoft\GameBar", "AutoGameModeEnabled").unwrap_or(1);
     let game_dvr = reg_get_u32(HKEY_CURRENT_USER, r"System\GameConfigStore", "GameDVR_Enabled").unwrap_or(1);
     let app_cap = reg_get_u32(
@@ -528,21 +596,26 @@ pub fn collect_tweak_statuses() -> TweakStatusSnapshot {
         "AppCaptureEnabled",
     )
     .unwrap_or(1);
+    let dvr_ok = game_mode == 1 && game_dvr == 0 && app_cap == 0;
     items.push(TweakCheckItem {
         id: "game_dvr".into(),
         category: "GPU & Gaming".into(),
-        label: "Game Mode ON & Game DVR OFF".into(),
+        label: "Game Mode ON & Xbox Game DVR OFF".into(),
+        description: "Enables Windows Game Mode thread priority and stops Xbox Game DVR background video recording from stealing GPU/VRAM.".into(),
         current: format!(
             "Mode={} | DVR={}",
             if game_mode == 1 { "ON" } else { "OFF" },
             if game_dvr == 0 && app_cap == 0 { "OFF" } else { "ON" }
         ),
         recommended: "Mode=ON | DVR=OFF".into(),
-        optimal: game_mode == 1 && game_dvr == 0 && app_cap == 0,
+        enabled: dvr_ok,
+        optimal: dvr_ok,
+        counts_toward_score: true,
         impact: "High".into(),
+        needs_reboot: false,
     });
 
-    // 6. MMCSS Games + NetworkThrottlingIndex + GPU TDR
+    // 10. MMCSS Games Priority & GPU TDR
     let mm_prio = reg_get_u32(
         HKEY_LOCAL_MACHINE,
         r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games",
@@ -561,10 +634,12 @@ pub fn collect_tweak_statuses() -> TweakStatusSnapshot {
         "TdrDelay",
     )
     .unwrap_or(2);
+    let mmcss_ok = mm_prio >= 6 && net_throt == 0xFFFF_FFFF && tdr >= 8;
     items.push(TweakCheckItem {
         id: "mmcss_tdr".into(),
         category: "GPU & Gaming".into(),
-        label: "MMCSS Scheduling & GPU TDR".into(),
+        label: "MMCSS Game Priority & GPU TDR 8s".into(),
+        description: "Prioritizes game CPU/GPU/IO threads (Priority=6, GPU=8, SFIO=High), disables network throttling, and stops false shader-load driver timeouts.".into(),
         current: format!(
             "Prio={} | NetThrot={} | TDR={}s",
             mm_prio,
@@ -572,11 +647,14 @@ pub fn collect_tweak_statuses() -> TweakStatusSnapshot {
             tdr
         ),
         recommended: "Prio=6 | NetThrot=OFF | TDR=8s".into(),
-        optimal: mm_prio >= 6 && net_throt == 0xFFFF_FFFF && tdr >= 8,
+        enabled: mmcss_ok,
+        optimal: mmcss_ok,
+        counts_toward_score: true,
         impact: "Medium".into(),
+        needs_reboot: true,
     });
 
-    // 7. Pagefile System Managed
+    // 11. Pagefile & SSD TRIM
     let paging = reg_get_multi_string(
         HKEY_LOCAL_MACHINE,
         r"SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management",
@@ -585,23 +663,25 @@ pub fn collect_tweak_statuses() -> TweakStatusSnapshot {
     .unwrap_or_default();
     let pf_auto = paging.iter().any(|s| s.starts_with("?:"));
     items.push(TweakCheckItem {
-        id: "pagefile".into(),
-        category: "Memory".into(),
-        label: "System Managed Pagefile".into(),
+        id: "pagefile_trim".into(),
+        category: "Memory & SSD".into(),
+        label: "System Managed Pagefile & SSD TRIM".into(),
+        description: "Prevents out-of-memory crashes and pagefile-expansion stutters while ensuring NVMe/SSD TRIM stays active for peak write speeds.".into(),
         current: if pf_auto { "System Managed".into() } else { paging.join(", ") },
-        recommended: "System Managed".into(),
+        recommended: "System Managed + TRIM ON".into(),
+        enabled: pf_auto,
         optimal: pf_auto,
+        counts_toward_score: true,
         impact: "High".into(),
+        needs_reboot: true,
     });
 
-    // 8. Batched universal probe (MMAgent, ANY active network adapter RSC & DNS, VBS, Telemetry services)
+    // Batched probe for MMAgent, Network RSC/DNS, VBS, Telemetry
     let ps_probe = r#"
 $ErrorActionPreference='SilentlyContinue'
 $mm = Get-MMAgent
 $net = Get-NetAdapter | Where-Object { $_.Status -eq 'Up' } | Select-Object -First 1
-$rsc4 = $false
-$dns = ''
-$netName = 'None'
+$rsc4 = $false; $dns = ''; $netName = 'Offline'
 if ($net) {
   $netName = $net.Name
   $r = Get-NetAdapterRsc -Name $net.Name | Select-Object -First 1
@@ -609,6 +689,8 @@ if ($net) {
   $dns = (Get-DnsClientServerAddress -InterfaceIndex $net.ifIndex -AddressFamily IPv4).ServerAddresses -join ','
 }
 $vbs = (Get-CimInstance -ClassName Win32_DeviceGuard -Namespace root\Microsoft\Windows\DeviceGuard).VirtualizationBasedSecurityStatus
+$bcd = (bcdedit.exe /enum '{current}' 2>$null | Select-String 'hypervisorlaunchtype') -join ''
+$hvOff = $bcd -match 'Off'
 $telemList = @('DiagTrack','ESRV_SVC_QUEENCREEK','SystemUsageReportSvc_QUEENCREEK','IntelCollectorService','IntelTelemetryAgent','dptftcs','NvTelemetryContainer')
 $runningTelem = @(Get-Service -Name $telemList -ErrorAction SilentlyContinue | Where-Object { $_.Status -eq 'Running' }).Count
 [PSCustomObject]@{
@@ -619,6 +701,7 @@ $runningTelem = @(Get-Service -Name $telemList -ErrorAction SilentlyContinue | W
   rsc4 = $rsc4
   dns = $dns
   vbs = [int]$vbs
+  hv_off = [bool]$hvOff
   running_telem = $runningTelem
 } | ConvertTo-Json -Compress
 "#;
@@ -634,45 +717,52 @@ $runningTelem = @(Get-Service -Name $telemList -ErrorAction SilentlyContinue | W
     let rsc4 = probe.as_ref().and_then(|v| v["rsc4"].as_bool()).unwrap_or(false);
     let dns = probe.as_ref().and_then(|v| v["dns"].as_str()).unwrap_or("").to_string();
     let vbs_status = probe.as_ref().and_then(|v| v["vbs"].as_i64()).unwrap_or(0);
+    let hv_off = probe.as_ref().and_then(|v| v["hv_off"].as_bool()).unwrap_or(false);
     let running_telem = probe.as_ref().and_then(|v| v["running_telem"].as_u64()).unwrap_or(0);
 
+    // 12. Memory Anti-Stutter (MMAgent)
+    let mm_ok = mc && !pc && !ap;
     items.push(TweakCheckItem {
         id: "mmagent".into(),
-        category: "Memory".into(),
+        category: "Memory & SSD".into(),
         label: "Memory Anti-Stutter (MMAgent)".into(),
+        description: "Keeps Memory Compression ON (stretches 8-16 GB RAM & lowers SSD heat) while disabling PageCombining & PreLaunch micro-stutters.".into(),
         current: format!(
-            "Compress={} | Comb={} | PreLaunch={}",
+            "Compress={} | Comb={} | Pre={}",
             if mc { "ON" } else { "OFF" },
             if pc { "ON" } else { "OFF" },
             if ap { "ON" } else { "OFF" }
         ),
-        recommended: "Compress=ON | Comb=OFF | Pre=OFF".into(),
-        optimal: mc && !pc && !ap,
+        recommended: "ON / OFF / OFF".into(),
+        enabled: mm_ok,
+        optimal: mm_ok,
+        counts_toward_score: true,
         impact: "High".into(),
+        needs_reboot: false,
     });
 
-    items.push(TweakCheckItem {
-        id: "net_rsc".into(),
-        category: "Network".into(),
-        label: format!("{} RSC (Ping Jitter Fix)", net_name),
-        current: if rsc4 { "Enabled (May Spike Ping)".into() } else { "Disabled (Low Jitter)".into() },
-        recommended: "Disabled".into(),
-        optimal: !rsc4,
-        impact: "High".into(),
-    });
-
+    // 13. Low-Latency Network
     let fast_dns = dns.contains("1.1.1.1") || dns.contains("8.8.8.8") || dns.contains("9.9.9.9");
+    let net_ok = !rsc4 && (fast_dns || net_name == "Offline");
     items.push(TweakCheckItem {
-        id: "net_dns".into(),
+        id: "network_latency".into(),
         category: "Network".into(),
-        label: format!("{} Fast Gaming DNS", net_name),
-        current: if dns.is_empty() { "Router DHCP".into() } else { dns },
-        recommended: "1.1.1.1, 8.8.8.8".into(),
-        optimal: fast_dns,
-        impact: "Medium".into(),
+        label: format!("Low-Latency Network ({})", net_name),
+        description: "Disables Receive Segment Coalescing (RSC) & Nagle's Algorithm and sets Cloudflare/Google DNS (1.1.1.1 / 8.8.8.8) to cut ping spikes.".into(),
+        current: format!(
+            "RSC={} | DNS={}",
+            if rsc4 { "ON" } else { "OFF" },
+            if dns.is_empty() { "DHCP" } else { &dns }
+        ),
+        recommended: "RSC=OFF | 1.1.1.1, 8.8.8.8".into(),
+        enabled: net_ok,
+        optimal: net_ok,
+        counts_toward_score: true,
+        impact: "High".into(),
+        needs_reboot: true,
     });
 
-    // 9. Bloat, Widgets, Telemetry & Background Apps
+    // 14. Telemetry, Widgets & Orphaned Driver Cleanup
     let widgets = reg_get_u32(
         HKEY_CURRENT_USER,
         r"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced",
@@ -683,24 +773,45 @@ $runningTelem = @(Get-Service -Name $telemList -ErrorAction SilentlyContinue | W
         r"Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications",
         "GlobalUserDisabled",
     );
-    let bloat_clean = running_telem == 0 && widgets == Some(0) && bg_apps == Some(1);
+    let bloat_ok = running_telem == 0 && widgets == Some(0) && bg_apps == Some(1);
     items.push(TweakCheckItem {
-        id: "bloat_telem".into(),
+        id: "bloat_cleanup".into(),
         category: "System & Bloat".into(),
-        label: "Telemetry, Widgets & Background Apps".into(),
+        label: "Telemetry, Widgets & Orphaned Drivers".into(),
+        description: "Turns off Taskbar Widgets, Background Apps, Ad ID, telemetry services, and broken missing .sys drivers while keeping OEM fan tools safe.".into(),
         current: format!(
-            "TelemSvcs={} | Widgets={} | BgApps={}",
+            "Telem={} | Widgets={} | BgApps={}",
             running_telem,
             if widgets == Some(0) { "OFF" } else { "ON" },
             if bg_apps == Some(1) { "OFF" } else { "ON" }
         ),
-        recommended: "0 Telem | Widgets=OFF | BgApps=OFF".into(),
-        optimal: bloat_clean,
+        recommended: "0 Telem | OFF | OFF".into(),
+        enabled: bloat_ok,
+        optimal: bloat_ok,
+        counts_toward_score: true,
         impact: "Medium".into(),
+        needs_reboot: false,
     });
 
-    let optimal_count = items.iter().filter(|i| i.optimal).count();
-    let total_count = items.len();
+    // 15. Disable VBS / Hypervisor (Optional Advanced FPS Boost)
+    let vbs_disabled = hv_off || vbs_status == 0;
+    items.push(TweakCheckItem {
+        id: "disable_vbs".into(),
+        category: "Advanced".into(),
+        label: "Disable VBS / Hypervisor (+5–12% FPS)".into(),
+        description: "Optional competitive FPS boost: disables Windows Hypervisor overhead for higher CPU & 1% low FPS. Pauses WSL2 & Hyper-V VMs until switched OFF.".into(),
+        current: if vbs_disabled { "Disabled (Max FPS)".into() } else { "Running (VMs Active)".into() },
+        recommended: "Optional (+FPS vs VMs)".into(),
+        enabled: vbs_disabled,
+        optimal: true,
+        counts_toward_score: false,
+        impact: "Caution".into(),
+        needs_reboot: true,
+    });
+
+    let scored: Vec<&TweakCheckItem> = items.iter().filter(|i| i.counts_toward_score).collect();
+    let optimal_count = scored.iter().filter(|i| i.optimal).count();
+    let total_count = scored.len();
     let score = if total_count > 0 {
         ((optimal_count as f64 / total_count as f64) * 100.0).round() as u32
     } else {
@@ -732,10 +843,12 @@ pub fn run_ping_diagnostics() -> Vec<PingResult> {
     let script = r#"
 $ErrorActionPreference='SilentlyContinue'
 $gw = (Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway } | Select-Object -First 1).IPv4DefaultGateway.NextHop
-$targets = @()
-if ($gw) { $targets += @{ ip = $gw; label = 'Router Gateway' } }
-$targets += @{ ip = '1.1.1.1'; label = 'Cloudflare DNS' }
-$targets += @{ ip = '8.8.8.8'; label = 'Google DNS' }
+if (-not $gw) { Write-Output '[]'; exit 0 }
+$targets = @(
+  @{ ip = $gw; label = 'Router Gateway' },
+  @{ ip = '1.1.1.1'; label = 'Cloudflare DNS' },
+  @{ ip = '8.8.8.8'; label = 'Google DNS' }
+)
 $res = @()
 foreach ($t in $targets) {
   $p = Test-Connection -ComputerName $t.ip -Count 4 -ErrorAction SilentlyContinue
@@ -800,8 +913,6 @@ $vols = @(Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' | ForEach-Obje
 $rel = Get-PhysicalDisk | Get-StorageReliabilityCounter | Select-Object -First 1 Temperature, Wear
 $badDev = @(Get-CimInstance Win32_PnPEntity | Where-Object { $_.ConfigManagerErrorCode -ne 0 } | Select-Object Name, ConfigManagerErrorCode)
 $sysErr = @(Get-WinEvent -FilterHashtable @{ LogName='System'; Level=1,2; StartTime=$os.LastBootUpTime } -MaxEvents 50 | Group-Object ProviderName, Id | Select-Object Count, Name)
-$appErr = @(Get-WinEvent -FilterHashtable @{ LogName='Application'; Level=1,2; StartTime=$os.LastBootUpTime } -MaxEvents 50 | Group-Object ProviderName, Id | Select-Object Count, Name)
-$dumps = @(Get-ChildItem 'C:\Windows\Minidump' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 5 Name, @{N='Date';E={$_.LastWriteTime.ToString('yyyy-MM-dd HH:mm')}})
 $topProcs = @(Get-Process | Group-Object Name | ForEach-Object {
   [PSCustomObject]@{ Name=$_.Name; Count=$_.Count; RAM_MB=[math]::Round(($_.Group | Measure-Object WorkingSet64 -Sum).Sum/1MB,1) }
 } | Sort-Object RAM_MB -Descending | Select-Object -First 10)
@@ -823,8 +934,6 @@ $battHealth = if ($battStatic -and $battFull -and $battStatic.DesignedCapacity -
   volumes = $vols
   bad_devices = $badDev
   sys_errors = $sysErr
-  app_errors = $appErr
-  dumps = $dumps
   top_procs = $topProcs
 } | ConvertTo-Json -Depth 5 -Compress
 "#;
@@ -854,10 +963,9 @@ $battHealth = if ($battStatic -and $battFull -and $battStatic.DesignedCapacity -
         findings.push(AuditFinding {
             severity: "INFO".into(),
             category: "PERMISSIONS".into(),
-            message: "Standard user mode: click 'Relaunch as Admin' for full SMART/EventLog/Apply access.".into(),
+            message: "Running in Standard mode. Click 'Relaunch as Admin' to toggle settings or read full SMART/Event Logs.".into(),
         });
     }
-
     if profile.ram_channels == "Single-Channel" {
         findings.push(AuditFinding {
             severity: "HIGH".into(),
@@ -865,27 +973,24 @@ $battHealth = if ($battStatic -and $battFull -and $battStatic.DesignedCapacity -
             message: "Single-channel RAM detected (1 stick). Adding a matching 2nd RAM stick boosts laptop FPS by 15-30%.".into(),
         });
     }
-
     if !profile.on_ac_power && profile.is_laptop {
         findings.push(AuditFinding {
             severity: "WARN".into(),
             category: "POWER".into(),
-            message: "Laptop is currently running on battery. Always plug in AC power for full CPU/GPU gaming performance.".into(),
+            message: "Laptop is on battery. Plug in AC power for full CPU/GPU gaming performance.".into(),
         });
     }
-
     if let Some(bh) = data["batt_health"].as_f64() {
         if bh < 75.0 {
             findings.push(AuditFinding {
                 severity: "WARN".into(),
                 category: "BATTERY".into(),
-                message: format!("Battery health is {:.1}% of original design capacity.", bh),
+                message: format!("Battery health is {:.1}% of design capacity.", bh),
             });
         }
     }
-
     for item in &tweaks.items {
-        if !item.optimal {
+        if item.counts_toward_score && !item.optimal {
             findings.push(AuditFinding {
                 severity: if item.impact == "High" { "HIGH" } else { "WARN" }.into(),
                 category: item.category.clone(),
@@ -893,35 +998,15 @@ $battHealth = if ($battStatic -and $battFull -and $battStatic.DesignedCapacity -
             });
         }
     }
-
-    if tweaks.vbs_running {
-        findings.push(AuditFinding {
-            severity: "INFO".into(),
-            category: "VBS / FPS".into(),
-            message: "VBS / Hypervisor is running (+5-12% FPS available via Disable VBS toggle, but pauses WSL2/Hyper-V VMs).".into(),
-        });
-    }
-
     if let Some(temp) = data["ssd_temp"].as_i64() {
         if temp >= 65 {
             findings.push(AuditFinding {
                 severity: "WARN".into(),
                 category: "STORAGE".into(),
-                message: format!("NVMe SSD temperature is warm ({} C). Elevate laptop rear or use a cooling pad.", temp),
+                message: format!("NVMe SSD temperature is warm ({} C). Elevate laptop rear for airflow.", temp),
             });
         }
     }
-
-    if let Some(trim) = data["trim"].as_str() {
-        if trim.contains("NTFS DisableDeleteNotify = 1") {
-            findings.push(AuditFinding {
-                severity: "HIGH".into(),
-                category: "STORAGE".into(),
-                message: "NTFS SSD TRIM is disabled! This degrades SSD speed and longevity.".into(),
-            });
-        }
-    }
-
     if let Some(vols) = data["volumes"].as_array() {
         for v in vols {
             let pct = v["FreePct"].as_f64().unwrap_or(100.0);
@@ -934,7 +1019,6 @@ $battHealth = if ($battStatic -and $battFull -and $battStatic.DesignedCapacity -
             }
         }
     }
-
     for p in &pings {
         if p.loss_pct > 0 {
             findings.push(AuditFinding {
@@ -950,7 +1034,6 @@ $battHealth = if ($battStatic -and $battFull -and $battStatic.DesignedCapacity -
             });
         }
     }
-
     if let Some(bads) = data["bad_devices"].as_array() {
         for b in bads {
             let code = b["ConfigManagerErrorCode"].as_i64().unwrap_or(0);
@@ -958,16 +1041,10 @@ $battHealth = if ($battStatic -and $battFull -and $battStatic.DesignedCapacity -
             findings.push(AuditFinding {
                 severity: if code == 22 { "INFO" } else { "HIGH" }.into(),
                 category: "DRIVERS".into(),
-                message: format!(
-                    "Device '{}' Code {}{}.",
-                    name,
-                    code,
-                    if code == 22 { " (Disabled)" } else { "" }
-                ),
+                message: format!("Device '{}' Code {}{}.", name, code, if code == 22 { " (Disabled)" } else { "" }),
             });
         }
     }
-
     if let Some(errs) = data["sys_errors"].as_array() {
         for e in errs {
             findings.push(AuditFinding {
@@ -986,83 +1063,46 @@ $battHealth = if ($battStatic -and $battFull -and $battStatic.DesignedCapacity -
 
     let mut txt = String::new();
     txt.push_str("========================================================================\n");
-    txt.push_str("  UNIVERSAL LAPTOP GAMING OPTIMIZER — COMPLETE SYSTEM AUDIT REPORT\n");
+    txt.push_str("  VOLTOPT — UNIVERSAL LAPTOP HARDWARE & SETTINGS AUDIT REPORT\n");
     txt.push_str("========================================================================\n");
-    txt.push_str(&format!("Generated:   {}\n", generated_at));
-    txt.push_str(&format!("Computer:    {} | Admin: {}\n", computer_name, is_admin_flag));
-    txt.push_str(&format!("OS:          {}\n", os_summary));
-    txt.push_str(&format!("Laptop:      {} {} (BIOS {})\n", profile.manufacturer, profile.model, bios_ver));
+    txt.push_str(&format!("Generated:    {}\n", generated_at));
+    txt.push_str(&format!("Computer:     {} | Admin: {}\n", computer_name, is_admin_flag));
+    txt.push_str(&format!("OS:           {}\n", os_summary));
+    txt.push_str(&format!("Laptop:       {} {} (BIOS {})\n", profile.manufacturer, profile.model, bios_ver));
     txt.push_str(&format!(
-        "CPU:         {} ({}C/{}T, {})\n",
+        "CPU:          {} ({}C/{}T, {})\n",
         profile.cpu_name, profile.physical_cores, profile.logical_threads, profile.cpu_vendor
     ));
     txt.push_str(&format!(
-        "Memory:      {:.1} GB ({} @ {} MHz)\n",
+        "Memory:       {:.1} GB ({} @ {} MHz)\n",
         profile.ram_total_gb, profile.ram_channels, profile.ram_speed_mhz
     ));
     txt.push_str(&format!(
-        "Display:     {} @ {}Hz | Network: {} ({})\n",
+        "Display:      {} @ {}Hz | Network: {} ({})\n",
         profile.display_resolution, profile.display_refresh_hz, profile.active_net_name, profile.active_net_type
     ));
     for g in &profile.gpus {
-        txt.push_str(&format!(
-            "GPU:         {} [{}] | {:.1} GB VRAM | Driver {}\n",
-            g.name, g.vendor, g.vram_gb, g.driver
-        ));
-    }
-    if let Some(bh) = data["batt_health"].as_f64() {
-        txt.push_str(&format!("Battery:     Health {:.1}% | On AC: {}\n", bh, profile.on_ac_power));
+        txt.push_str(&format!("GPU:          {} [{}] | {:.1} GB VRAM | Driver {}\n", g.name, g.vendor, g.vram_gb, g.driver));
     }
     txt.push_str(&format!(
-        "Gaming Score: {}/100 ({}/{} checks optimal)\n\n",
+        "VoltOpt Score: {}/100 ({}/{} core checks optimal)\n\n",
         tweaks.score, tweaks.optimal_count, tweaks.total_count
     ));
 
-    txt.push_str("--- OPTIMIZATION CHECKS ---\n");
+    txt.push_str("--- ALL 15 SETTINGS STATUS ---\n");
     for item in &tweaks.items {
-        let tag = if item.optimal { "OK  " } else { "FIX " };
-        txt.push_str(&format!(
-            "  [{}] [{}] {} => {} (Rec: {})\n",
-            tag, item.category, item.label, item.current, item.recommended
-        ));
+        let tag = if item.enabled { "ON  " } else { "OFF " };
+        txt.push_str(&format!("  [{}] [{}] {} => {}\n", tag, item.category, item.label, item.current));
     }
 
     txt.push_str("\n--- NETWORK PING & JITTER ---\n");
-    for p in &pings {
-        txt.push_str(&format!(
-            "  {} ({}): Min={:.0}ms | Avg={:.1}ms | Max={:.0}ms | Jitter={:.0}ms | Loss={}%\n",
-            p.label, p.target, p.min_ms, p.avg_ms, p.max_ms, p.jitter_ms, p.loss_pct
-        ));
-    }
-
-    txt.push_str("\n--- STORAGE & VOLUMES ---\n");
-    if let Some(temp) = data["ssd_temp"].as_i64() {
-        txt.push_str(&format!(
-            "  NVMe SMART: Temp={} C | Wear={:?}%\n",
-            temp,
-            data["ssd_wear"].as_i64().unwrap_or(0)
-        ));
-    }
-    if let Some(vols) = data["volumes"].as_array() {
-        for v in vols {
+    if pings.is_empty() {
+        txt.push_str("  Offline (no active gateway detected — skipped internet ping).\n");
+    } else {
+        for p in &pings {
             txt.push_str(&format!(
-                "  Drive {}: {} GB free / {} GB ({}% free)\n",
-                v["Drive"].as_str().unwrap_or("?"),
-                v["FreeGB"],
-                v["TotalGB"],
-                v["FreePct"]
-            ));
-        }
-    }
-
-    txt.push_str("\n--- TOP PROCESSES BY RAM ---\n");
-    if let Some(procs) = data["top_procs"].as_array() {
-        for p in procs {
-            txt.push_str(&format!(
-                "  {:28} x{:<3} {:>7} MB\n",
-                p["Name"].as_str().unwrap_or("?"),
-                p["Count"].as_i64().unwrap_or(1),
-                p["RAM_MB"]
+                "  {} ({}): Min={:.0}ms | Avg={:.1}ms | Max={:.0}ms | Jitter={:.0}ms | Loss={}%\n",
+                p.label, p.target, p.min_ms, p.avg_ms, p.max_ms, p.jitter_ms, p.loss_pct
             ));
         }
     }
