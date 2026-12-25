@@ -1,107 +1,203 @@
 <div align="center">
 
-<img src="src-tauri/icons/icon.png" width="116" height="116" alt="VoltOpt Flash Icon" />
+<a href="https://github.com/YounesBDz/voltopt/releases/latest">
+  <img src="assets/hero-banner.svg" width="100%" alt="VoltOpt — Universal Offline Laptop Gaming Optimizer" />
+</a>
 
-# VoltOpt
-
----
-
-**A 100% offline, open-source Windows 10/11 gaming optimizer & deep hardware auditor built for every laptop.**  
-Auto-detects any laptop brand, CPU (Intel / AMD), and GPU (NVIDIA / AMD / Intel) with **15 manual ON/OFF switches**, descriptions, per-laptop auto-backup & 1-click Undo.
-
-<br />
+<br /><br />
 
 <a href="https://github.com/YounesBDz/voltopt/releases/latest">
   <img src="assets/get-it-on-github.svg" height="54" alt="Get it on GitHub Releases" />
 </a>
 &nbsp;&nbsp;
-<a href="https://github.com/YounesBDz/voltopt/releases/latest">
+<a href="https://github.com/YounesBDz/voltopt/releases/download/v2.1.3/VoltOpt-v2.1.3-Universal.zip">
   <img src="assets/download-zip.svg" height="54" alt="Download Portable VoltOpt ZIP" />
 </a>
 
 <br /><br />
 
-![Engine: Rust](https://img.shields.io/badge/engine-Rust-dea584?style=flat&logo=rust&logoColor=white&labelColor=2d2d2d)
-![UI: Tauri v2](https://img.shields.io/badge/UI-Tauri%20v2%20%C2%B7%20WebView2-24C8DB?style=flat&logo=tauri&logoColor=white&labelColor=2d2d2d)
-![OS: Windows 10 / 11](https://img.shields.io/badge/OS-Windows%2010%20%2F%2011-0078D6?style=flat&logo=windows11&logoColor=white&labelColor=2d2d2d)
-![Mode: 100% Offline](https://img.shields.io/badge/mode-100%25%20Offline-10B981?style=flat&logo=lightning&logoColor=white&labelColor=2d2d2d)
-[![License: MIT](https://img.shields.io/badge/license-MIT-3B82F6?style=flat&logo=opensourceinitiative&logoColor=white&labelColor=2d2d2d)](LICENSE)
+![Engine: Rust](https://img.shields.io/badge/engine-Rust-dea584?style=flat&logo=rust&logoColor=white&labelColor=232334)
+![UI: Tauri v2](https://img.shields.io/badge/UI-Tauri%20v2%20%C2%B7%20WebView2-24C8DB?style=flat&logo=tauri&logoColor=white&labelColor=232334)
+![OS: Windows 10 / 11](https://img.shields.io/badge/OS-Windows%2010%20%2F%2011-0078D6?style=flat&logo=windows11&logoColor=white&labelColor=232334)
+![Mode: 100% Offline](https://img.shields.io/badge/mode-100%25%20Offline-10B981?style=flat&labelColor=232334)
+[![License: MIT](https://img.shields.io/badge/license-MIT-3B82F6?style=flat&logo=opensourceinitiative&logoColor=white&labelColor=232334)](LICENSE)
 
-[![Release: v2.1.3](https://img.shields.io/badge/release-v2.1.3-F59E0B?style=flat&logo=github&logoColor=white&labelColor=2d2d2d)](https://github.com/YounesBDz/voltopt/releases/latest)
-[![Stars](https://img.shields.io/github/stars/YounesBDz/voltopt?style=flat&color=7C3AED&labelColor=2d2d2d)](https://github.com/YounesBDz/voltopt/stargazers)
-[![Downloads](https://img.shields.io/github/downloads/YounesBDz/voltopt/total?style=flat&color=10B981&labelColor=2d2d2d)](https://github.com/YounesBDz/voltopt/releases)
+[![Release: v2.1.3](https://img.shields.io/badge/release-v2.1.3-F59E0B?style=flat&logo=github&logoColor=white&labelColor=232334)](https://github.com/YounesBDz/voltopt/releases/tag/v2.1.3)
+[![Build: GitHub Attested](https://img.shields.io/badge/build-Verified%20Provenance-10B981?style=flat&logo=githubactions&logoColor=white&labelColor=232334)](https://github.com/YounesBDz/voltopt/actions)
+[![Stars](https://img.shields.io/github/stars/YounesBDz/voltopt?style=flat&color=7C3AED&labelColor=232334)](https://github.com/YounesBDz/voltopt/stargazers)
+[![Downloads](https://img.shields.io/github/downloads/YounesBDz/voltopt/total?style=flat&color=10B981&labelColor=232334)](https://github.com/YounesBDz/voltopt/releases)
 
 <br />
 
-[Features](#features) · [15 Manual Tweaks](#15-manual-onoff-settings) · [Backup & Undo](#backup--undo-center) · [Wiki & Docs](docs/Home.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md) · [License](LICENSE)
+[Preview](#interface-preview) · [Why VoltOpt](#why-voltopt) · [Highlights](#core-highlights) · [15 Manual Tweaks](#15-manual-onoff-settings) · [Backup & Undo](#per-laptop-backup--1-click-undo) · [Security & Checksums](#verified-builds--checksums-v213) · [Build](#build-from-source) · [Wiki](docs/Home.md)
 
 </div>
 
 ---
 
-## Features
+## Interface Preview
 
-- **Universal Laptop Auto-Detection:** Works on any brand (MSI, ASUS, Lenovo, HP, Acer, Dell, Razer, Gigabyte), any CPU (Intel Core / Hybrid P+E & AMD Ryzen Mobile), and any GPU (NVIDIA / AMD Radeon / Intel Arc & UHD).
-- **15 Individual Manual ON/OFF Switches:** Toggle every single setting independently with live status, impact badges, plain-English descriptions, category filter pills, and per-switch loading spinners.
-- **Responsive UI with Loading Buttons & Toasts:** Every action button (`Apply Best Gaming`, `Undo All`, `Save Backup`, `Run Audit`, `Ping Test`) features responsive spinners, slide-in toast notifications, and compact-window support (`760px+`).
-- **Live Telemetry Dashboard:** Real-time CPU load/frequency, GPU temperature/VRAM/wattage (`nvidia-smi` + AMD/Intel fallback), RAM usage & Single/Dual-Channel check, and Router / `1.1.1.1` / `8.8.8.8` ping & jitter diagnostics.
-- **Deep Offline Laptop Audit:** Scans hardware, power plan, NVMe SMART temperature/wear, SSD TRIM, Device Manager errors, and post-boot Event Logs—with 1-click **Copy** and **Save `.TXT`** export.
-- **100% Offline & Portable:** Zero internet calls, zero CDNs, zero external fonts—runs offline as a single `voltopt.exe` binary.
+<div align="center">
+  <img src="assets/app-preview.svg" width="100%" alt="VoltOpt Live Telemetry Dashboard and Manual Gaming Controls" />
+</div>
+
+<br />
+
+> [!TIP]
+> **Zero installation. Zero background daemon. Zero internet required.**  
+> Run `voltopt.exe` directly from any folder or USB drive—your laptop's exact baseline is automatically snapshotted before a single setting changes.
+
+---
+
+## Why VoltOpt?
+
+Most Windows "optimizers" are either blind one-way PowerShell scripts that break laptop Turbo Boost (by disabling CPU C-states!) or bloated apps packed with ads and telemetry. **VoltOpt** is engineered specifically for **modern Windows laptops**:
+
+| Capability | **VoltOpt** | One-Way Tweaker Scripts | Ad-Heavy "PC Boosters" |
+|---|:---:|:---:|:---:|
+| **100% Offline & Zero Telemetry** | Yes | Sometimes | No |
+| **Safe for Laptop Turbo Boost (C-States ON)** | Yes | Often Broken | No |
+| **Works on Any Brand, CPU & GPU** | Intel · AMD · NVIDIA | Generic | Generic |
+| **15 Individual Manual ON/OFF Switches** | Yes (with live state) | No | Paywalled |
+| **Automatic Per-Laptop Backup & 1-Click Undo** | Exact JSON Snapshot | No / Partial | Partial |
+| **Preserves OEM Fan & Thermal Control** | Always | Often Breaks | Sometimes |
+| **Open-Source + Verified GitHub Actions Build** | MIT + Provenance | Unverified | Closed Source |
+
+---
+
+## Core Highlights
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>Universal Hardware Auto-Detection</h3>
+      <p>Automatically detects your laptop manufacturer/model, CPU vendor &amp; core layout (<strong>Intel Core / Hybrid P+E</strong> &amp; <strong>AMD Ryzen Mobile</strong>), dedicated &amp; integrated GPUs (<strong>NVIDIA, AMD Radeon, Intel Arc/UHD</strong>), accurate VRAM size, Single vs Dual-Channel RAM, display refresh rate, and active Wi-Fi/Ethernet adapters.</p>
+    </td>
+    <td width="50%" valign="top">
+      <h3>15 Individual Manual ON/OFF Tweaks</h3>
+      <p>Every optimization has its own live <strong>ON/OFF toggle switch</strong>, category filter, impact pill, plain-English description, and real-time <code>Now</code> vs <code>Rec</code> readout—plus a 1-click <strong>Apply Best Gaming</strong> button with responsive loading spinners and toast notifications.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>Live Telemetry &amp; Deep Offline Audit</h3>
+      <p>Monitor live CPU load/clocks, NVIDIA GPU temp/VRAM/wattage (plus AMD/Intel display &amp; VRAM readout), RAM pressure, and on-demand Router / <code>1.1.1.1</code> / <code>8.8.8.8</code> ping &amp; jitter. Run a 100% read-only <strong>Full Audit</strong> (NVMe SMART, SSD TRIM, Battery wear, Device Manager, Event Logs) and export to <code>.txt</code>.</p>
+    </td>
+    <td width="50%" valign="top">
+      <h3>Auto-Tailored Gaming Guide</h3>
+      <p>No generic advice—VoltOpt generates a custom guide matched to <em>your</em> laptop: <strong>NVIDIA Control Panel</strong> vs <strong>AMD Adrenalin</strong> vs <strong>Intel Graphics</strong> settings, texture recommendations by exact VRAM tier (<code>4 GB</code> / <code>6 GB</code> / <code>8 GB</code> / <code>12+ GB</code>), and FPS caps matched to your display Hz.</p>
+    </td>
+  </tr>
+</table>
+
+---
 
 ## 15 Manual ON/OFF Settings
 
-| Category | Setting | Description |
-|----------|---------|-------------|
-| **CPU & Power** | CPU Idle C-States (AC) | Lets idle cores sleep so Intel Turbo Boost & AMD Precision Boost 2 reach peak gaming clocks. |
-| **CPU & Power** | AC CPU Min 5% / Max 100% | Stays cool at idle (`5%`) while allowing full `100%` turbo under game load. |
-| **CPU & Power** | AC Core Unparking (100%) | Keeps all cores unparked on AC power to eliminate core-wakeup micro-stutters. |
-| **CPU & Power** | PCIe, Wi-Fi & USB AC Max Perf | Turns off AC PCIe ASPM, Wi-Fi power saving, and USB Selective Suspend. |
-| **CPU & Power** | Cool Mode *(Optional)* | Sets AC `EPP=20` & Efficient Boost to drop thin-laptop temps and fan noise. |
-| **GPU & Gaming** | Hardware-Accelerated GPU Scheduling | Offloads GPU frame scheduling for lower latency & DLSS/FSR Frame Gen support. |
-| **GPU & Gaming** | Windowed Game Optimizations + VRR | Upgrades DX10/DX11 borderless games to flip-model presentation (-1 to 2 frames latency). |
-| **GPU & Gaming** | Keep Explorer Off dGPU VRAM | Removes `explorer.exe` from forced dedicated GPU assignment to free VRAM for games. |
-| **GPU & Gaming** | Game Mode ON & Xbox Game DVR OFF | Prioritizes game threads and stops background capture from stealing GPU/VRAM. |
-| **GPU & Gaming** | MMCSS Game Priority & GPU TDR 8s | Sets Games `GPU Priority=8`, `Priority=6`, `SFIO=High`, `NetworkThrottling=OFF`, `TdrDelay=8s`. |
-| **Memory & SSD** | System Managed Pagefile & SSD TRIM | Prevents OOM crashes/pagefile stutters and keeps NVMe/SSD TRIM active. |
-| **Memory & SSD** | Memory Anti-Stutter (MMAgent) | Keeps `MemoryCompression=ON` while disabling `PageCombining` & `ApplicationPreLaunch`. |
-| **Network** | Low-Latency Network (Wi-Fi / Eth) | Disables RSC & Nagle's Algorithm and sets fast DNS (`1.1.1.1` / `8.8.8.8`) on all adapters. |
-| **System & Bloat** | Telemetry, Widgets & Orphaned Drivers | Disables Widgets, Background Apps, Ad ID, telemetry services & missing `.sys` Event 7000 drivers (preserves OEM fan control). |
-| **Advanced** | Disable VBS / Hypervisor *(Caution)* | Optional +5–12% CPU & 1% low FPS boost (pauses WSL2/Hyper-V VMs until toggled OFF). |
+Click any category below to inspect every reversible tweak inside VoltOpt:
 
-## Backup & Undo Center
+<details open>
+<summary><strong>CPU &amp; AC Power Plan (5 Tweaks)</strong> — Battery (DC) efficiency preserved</summary>
 
-Before any tweak runs, VoltOpt saves a full JSON snapshot of that laptop's exact original settings to:
+| Setting | What It Does | Impact |
+|---|---|---|
+| **CPU Idle C-States (AC)** | Keeps `IDLEDISABLE = 0` so idle cores sleep and **Intel Turbo Boost / AMD Precision Boost 2** hit peak gaming clocks without overheating. | `High` |
+| **AC CPU Min 5% / Max 100%** | Clocks down cleanly at desktop idle (`5%`) while keeping full `100%` turbo unlocked under game load. | `High` |
+| **AC Core Unparking (100%)** | Keeps all P-cores & E-cores unparked on AC power to eliminate core-wakeup micro-stutters. | `High` |
+| **PCIe, Wi-Fi & USB AC Max Perf** | Disables AC PCIe ASPM, Wi-Fi power saving, and USB Selective Suspend to prevent mouse/audio/ping hiccups. | `Medium` |
+| **Cool Mode *(Optional)*** | Sets AC `EPP = 20` & Efficient Aggressive Boost to drop thin-laptop CPU/SSD temps and fan noise. | `Thermal` |
 
-```text
-%LOCALAPPDATA%\VoltOpt\backup.json
-```
+</details>
+
+<details>
+<summary><strong>GPU &amp; Gaming Pipeline (5 Tweaks)</strong> — NVIDIA · AMD · Intel</summary>
+
+| Setting | What It Does | Impact |
+|---|---|---|
+| **Hardware-Accelerated GPU Scheduling** | Sets `HwSchMode = 2` for lower GPU scheduling latency and DLSS/FSR Frame Generation support. | `High` |
+| **Windowed Game Optimizations + VRR** | Enables `SwapEffectUpgradeEnable=1` + `VRROptimizeEnable=1` (flip-model cuts 1–2 frames of borderless lag). | `High` |
+| **Keep Explorer Off dGPU VRAM** | Ensures `explorer.exe` stays on integrated graphics instead of wasting dedicated laptop GPU VRAM. | `High` |
+| **Game Mode ON &amp; Xbox Game DVR OFF** | Prioritizes game threads and disables background video capture stealing GPU/CPU/VRAM. | `High` |
+| **MMCSS Game Priority &amp; GPU TDR 8s** | Sets Games `GPU Priority=8`, `Priority=6`, `SFIO=High`, `NetworkThrottling=OFF`, and `TdrDelay=8s`. | `Medium` |
+
+</details>
+
+<details>
+<summary><strong>Memory, SSD, Network, Cleanup &amp; Advanced (5 Tweaks)</strong></summary>
+
+| Category | Setting | What It Does | Impact |
+|---|---|---|---|
+| **Memory &amp; SSD** | **System Managed Pagefile &amp; SSD TRIM** | Sets `PagingFiles = ?:\pagefile.sys` and ensures NVMe/SSD TRIM (`DisableDeleteNotify=0`) is active. | `High` |
+| **Memory &amp; SSD** | **Memory Anti-Stutter (MMAgent)** | Keeps `MemoryCompression=ON` while turning `PageCombining` &amp; `ApplicationPreLaunch` OFF. | `High` |
+| **Network** | **Low-Latency Network (Wi-Fi / Ethernet)** | Disables RSC &amp; Nagle's Algorithm (`TcpAckFrequency=1`, `TCPNoDelay=1`) and sets `1.1.1.1` / `8.8.8.8`. | `High` |
+| **System &amp; Bloat** | **Telemetry, Widgets &amp; Orphaned Drivers** | Disables Widgets, Background Apps, Ad ID, telemetry services &amp; missing `.sys` Event 7000 entries (keeps OEM fan tools intact). | `Medium` |
+| **Advanced** | **Disable VBS / Hypervisor *(Optional)*** | Optional +5–12% CPU &amp; 1% low FPS boost (`hypervisorlaunchtype off`). Pauses WSL2/Hyper-V VMs until toggled OFF. | `Caution` |
+
+</details>
+
+---
+
+## Per-Laptop Backup & 1-Click Undo
+
+> [!IMPORTANT]
+> Before modifying your first setting, VoltOpt automatically snapshots **that exact laptop's** original power plan, registry keys, pagefile, MMAgent flags, network adapter DNS/RSC/Nagle values, service startup types, and hypervisor state to:
+> ```text
+> %LOCALAPPDATA%\VoltOpt\backup.json
+> ```
 
 From the **Backup & Undo** tab you can:
-- **Save Backup Now** — Capture a fresh snapshot of your current settings anytime.
-- **Export Backup `.JSON`** — Save a portable copy next to `voltopt.exe`.
-- **Restore Original Backup (Undo All)** — Revert every setting cleanly back to your laptop's saved baseline.
+- **Save Backup Now** — Capture a fresh snapshot anytime.
+- **Export Backup `.JSON`** — Save a portable backup copy right next to `voltopt.exe`.
+- **Restore Original Backup (Undo All)** — Revert every single change cleanly back to your laptop's exact baseline.
 
-## Checksums & Security (`v2.1.3` Verified Build)
+---
 
-Every official release (`v2.1.2+`) is compiled directly by GitHub Actions with `actions/attest-build-provenance` and ships with `SHA256SUMS.txt`.
+## Verified Builds & Checksums (`v2.1.3`)
 
-Verify any downloaded binary locally:
+Every official release (`v2.1.2+`) is compiled directly on GitHub Actions (`windows-latest`), passes `cargo clippy --workspace -- -D warnings`, and is cryptographically attested via **`actions/attest-build-provenance`**.
+
+| Asset | SHA-256 (`v2.1.3`) |
+|---|---|
+| [`VoltOpt-v2.1.3-Universal.zip`](https://github.com/YounesBDz/voltopt/releases/download/v2.1.3/VoltOpt-v2.1.3-Universal.zip) | `10a0237e7dbb0fa95aca88d5afb4274bfb30a1fe74f1ad23a6ead7ce80ceaf01` |
+| [`voltopt.exe`](https://github.com/YounesBDz/voltopt/releases/download/v2.1.3/voltopt.exe) | `8b0890ada43fe3a5e7b2b185912fae454f130be272c887c91d6b49cf52d31152` |
+
+Verify provenance & hash locally with GitHub CLI:
+
 ```powershell
 gh attestation verify .\voltopt.exe --repo YounesBDz/voltopt
+Get-FileHash .\voltopt.exe -Algorithm SHA256
 ```
 
-See [SECURITY.md](SECURITY.md) and the [Documentation / Wiki](docs/Home.md) for full details.
+> [!NOTE]
+> See [SECURITY.md](SECURITY.md) for details on verifying official builds and why unsigned Rust/Tauri system utilities can occasionally trigger generic `!ml` heuristics.
+
+---
 
 ## Build from Source
 
-Prerequisites: Windows 10/11, [Rust](https://rustup.rs/) (`x86_64-pc-windows-msvc`), and Visual Studio C++ Build Tools.
+**Prerequisites:** Windows 10/11 (`x86_64`), [Rust](https://rustup.rs/) (`stable-x86_64-pc-windows-msvc`), Visual Studio C++ Build Tools.
 
 ```powershell
+git clone https://github.com/YounesBDz/voltopt.git
+cd voltopt
+cargo clippy --workspace -- -D warnings
 cargo build --release -p voltopt
 ```
 
-Output: `target/release/voltopt.exe`
+The standalone portable executable is built at **`target/release/voltopt.exe`**.
 
-## License
+---
 
-Licensed under the **[MIT License](LICENSE)** — Copyright (c) 2026 YounesBDz.
+## Documentation & Community
+
+- **Full Documentation / Wiki:** [Home](docs/Home.md) · [All 15 Settings](docs/All-15-Settings-Explained.md) · [Backup & Undo](docs/Backup-and-Undo.md) · [GPU & VRAM Guide](docs/Gaming-Guide-by-GPU.md) · [FAQ](docs/FAQ-and-Troubleshooting.md)
+- **Project Info:** [CHANGELOG.md](CHANGELOG.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) · [MIT License](LICENSE)
+
+---
+
+<div align="center">
+
+**Built with Rust & Tauri v2 by [YounesBDz](https://github.com/YounesBDz) · Licensed under [MIT](LICENSE)**  
+If **VoltOpt** lowered your laptop temps, ping jitter, or boosted your 1% lows, consider giving the repo a **Star**!
+
+</div>

@@ -1,0 +1,167 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="670" viewBox="0 0 1200 670" role="img" aria-label="VoltOpt Desktop App Dashboard Preview">
+  <defs>
+    <linearGradient id="flashBtn" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FACC15"/>
+      <stop offset="100%" stop-color="#F97316"/>
+    </linearGradient>
+    <linearGradient id="heroCard" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#281D52"/>
+      <stop offset="60%" stop-color="#1B1933"/>
+      <stop offset="100%" stop-color="#272038"/>
+    </linearGradient>
+    <linearGradient id="barViolet" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#7C3AED"/>
+      <stop offset="100%" stop-color="#FACC15"/>
+    </linearGradient>
+    <linearGradient id="barPink" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#EC4899"/>
+      <stop offset="100%" stop-color="#F97316"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Outer Desktop Window Frame -->
+  <rect x="4" y="4" width="1192" height="662" rx="16" fill="#0B0B1A" stroke="#30295A" stroke-width="2"/>
+  <!-- Titlebar -->
+  <path d="M 4 20 Q 4 4 20 4 L 1180 4 Q 1196 4 1196 20 L 1196 42 L 4 42 Z" fill="#131228"/>
+  <line x1="4" y1="42" x2="1196" y2="42" stroke="#30295A" stroke-width="1"/>
+  <path d="M26 15 L19 25 L24 25 L22 33 L31 22 L25 22 Z" fill="#FACC15"/>
+  <text x="42" y="27" fill="#CBD5E1" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="600">VoltOpt v2.1.3 — Universal Laptop Gaming Optimizer (by YounesBDz)</text>
+  <!-- Window Controls -->
+  <line x1="1104" y1="23" x2="1116" y2="23" stroke="#94A3B8" stroke-width="1.5"/>
+  <rect x="1134" y="17" width="11" height="11" fill="none" stroke="#94A3B8" stroke-width="1.5"/>
+  <path d="M1165 17 L1176 28 M1176 17 L1165 28" stroke="#94A3B8" stroke-width="1.5"/>
+
+  <!-- Sidebar -->
+  <rect x="4" y="42" width="220" height="624" fill="#131228"/>
+  <line x1="224" y1="42" x2="224" y2="666" stroke="#30295A" stroke-width="1"/>
+
+  <!-- Sidebar Brand -->
+  <rect x="20" y="60" width="38" height="38" rx="10" fill="#231942" stroke="#FACC15" stroke-opacity="0.6" stroke-width="1.5"/>
+  <path d="M41 68 L32 80 L38 80 L36 90 L47 77 L40 77 Z" fill="#FACC15"/>
+  <text x="68" y="77" fill="#FFFFFF" font-family="Segoe UI, system-ui, sans-serif" font-size="16" font-weight="800">VoltOpt</text>
+  <text x="68" y="92" fill="#FACC15" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="600">Offline · Any Laptop</text>
+
+  <!-- Sidebar Nav Items -->
+  <rect x="16" y="118" width="192" height="40" rx="10" fill="#2A2056" stroke="#A78BFA" stroke-opacity="0.45" stroke-width="1"/>
+  <text x="48" y="143" fill="#FFFFFF" font-family="Segoe UI, system-ui, sans-serif" font-size="13.5" font-weight="700">Dashboard</text>
+  <text x="48" y="187" fill="#94A3B8" font-family="Segoe UI, system-ui, sans-serif" font-size="13.5" font-weight="600">Manual Tweaks (15)</text>
+  <text x="48" y="231" fill="#94A3B8" font-family="Segoe UI, system-ui, sans-serif" font-size="13.5" font-weight="600">Backup &amp; Undo</text>
+  <text x="48" y="275" fill="#94A3B8" font-family="Segoe UI, system-ui, sans-serif" font-size="13.5" font-weight="600">Full Audit</text>
+  <text x="48" y="319" fill="#94A3B8" font-family="Segoe UI, system-ui, sans-serif" font-size="13.5" font-weight="600">Gaming Guide</text>
+
+  <!-- Sidebar Footer -->
+  <line x1="18" y1="528" x2="208" y2="528" stroke="#30295A" stroke-width="1"/>
+  <rect x="18" y="542" width="112" height="22" rx="11" fill="#10B981" fill-opacity="0.18"/>
+  <text x="30" y="557" fill="#6EE7B7" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="700">Backup Saved</text>
+  <rect x="18" y="572" width="190" height="32" rx="8" fill="#10B981" fill-opacity="0.14"/>
+  <circle cx="32" cy="588" r="4" fill="#10B981"/>
+  <text x="44" y="592" fill="#A7F3D0" font-family="Segoe UI, system-ui, sans-serif" font-size="12" font-weight="700">Administrator</text>
+  <rect x="18" y="612" width="190" height="40" rx="8" fill="#0B0B1A" stroke="#30295A" stroke-width="1"/>
+  <text x="34" y="629" fill="#FFFFFF" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" font-weight="700">YounesBDz/voltopt</text>
+  <text x="34" y="643" fill="#94A3B8" font-family="Segoe UI, system-ui, sans-serif" font-size="10.5">v2.1.3 · MIT License</text>
+
+  <!-- Main Workspace -->
+  <text x="252" y="80" fill="#FFFFFF" font-family="Segoe UI, system-ui, sans-serif" font-size="21" font-weight="800">VoltOpt Live Dashboard</text>
+  <text x="252" y="99" fill="#94A3B8" font-family="Segoe UI, system-ui, sans-serif" font-size="12">Auto-Detected · Intel / AMD Mobile · NVIDIA / AMD / Intel GPU · 1920x1080 @ 144Hz</text>
+
+  <!-- Live badge top-right -->
+  <circle cx="1055" cy="76" r="4.5" fill="#10B981"/>
+  <text x="1068" y="80" fill="#94A3B8" font-family="Consolas, monospace" font-size="12.5">LIVE</text>
+  <rect x="1108" y="60" width="66" height="30" rx="8" fill="none" stroke="#30295A" stroke-width="1"/>
+  <text x="1120" y="79" fill="#E2E8F0" font-family="Segoe UI, system-ui, sans-serif" font-size="12" font-weight="600">Refresh</text>
+
+  <!-- Hero Score Card -->
+  <rect x="252" y="118" width="922" height="122" rx="14" fill="url(#heroCard)" stroke="#30295A" stroke-width="1.2"/>
+  <circle cx="312" cy="179" r="39" fill="#0B0B1A" stroke="#10B981" stroke-width="4.5"/>
+  <text x="312" y="182" text-anchor="middle" fill="#FFFFFF" font-family="Segoe UI, system-ui, sans-serif" font-size="24" font-weight="800">100</text>
+  <text x="312" y="198" text-anchor="middle" fill="#94A3B8" font-family="Segoe UI, system-ui, sans-serif" font-size="9.5" font-weight="700" letter-spacing="1">SCORE</text>
+
+  <text x="372" y="156" fill="#FFFFFF" font-family="Segoe UI, system-ui, sans-serif" font-size="17" font-weight="700">Laptop Gaming Readiness</text>
+  <text x="372" y="177" fill="#94A3B8" font-family="Segoe UI, system-ui, sans-serif" font-size="13">13 of 13 core checks optimal · Backup active · 100% offline</text>
+  <rect x="372" y="191" width="164" height="26" rx="13" fill="#242240" stroke="#30295A" stroke-width="1"/>
+  <text x="386" y="208" fill="#E2E8F0" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" font-weight="600">Cool Mode (Lower Temps)</text>
+  <rect x="546" y="191" width="186" height="26" rx="13" fill="#242240" stroke="#F43F5E" stroke-opacity="0.5" stroke-width="1"/>
+  <text x="560" y="208" fill="#FDA4AF" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" font-weight="600">Disable VBS (+5-12% FPS)</text>
+
+  <rect x="836" y="158" width="174" height="42" rx="10" fill="url(#flashBtn)"/>
+  <text x="923" y="184" text-anchor="middle" fill="#0B0B1A" font-family="Segoe UI, system-ui, sans-serif" font-size="13" font-weight="800">Apply Best Gaming</text>
+  <rect x="1022" y="158" width="134" height="42" rx="10" fill="#EF4444" fill-opacity="0.12" stroke="#EF4444" stroke-opacity="0.5" stroke-width="1"/>
+  <text x="1089" y="184" text-anchor="middle" fill="#FCA5A5" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="700">Undo All</text>
+
+  <!-- 4 Telemetry Cards -->
+  <!-- CPU -->
+  <rect x="252" y="256" width="220" height="122" rx="14" fill="#1B1933" stroke="#30295A" stroke-width="1"/>
+  <text x="268" y="280" fill="#94A3B8" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="0.6">CPU LOAD</text>
+  <rect x="386" y="266" width="72" height="20" rx="10" fill="#242240"/>
+  <text x="422" y="280" text-anchor="middle" fill="#A78BFA" font-family="Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="700">16T · 2.3G</text>
+  <text x="268" y="317" fill="#FFFFFF" font-family="Consolas, monospace" font-size="25" font-weight="700">4.2%</text>
+  <rect x="268" y="332" width="188" height="6" rx="3" fill="#0B0B1A"/>
+  <rect x="268" y="332" width="38" height="6" rx="3" fill="url(#barViolet)"/>
+  <text x="268" y="362" fill="#94A3B8" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5">C-States ON · 100% Unparked</text>
+
+  <!-- GPU -->
+  <rect x="486" y="256" width="220" height="122" rx="14" fill="#1B1933" stroke="#30295A" stroke-width="1"/>
+  <text x="502" y="280" fill="#94A3B8" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="0.6">PRIMARY GPU</text>
+  <rect x="626" y="266" width="66" height="20" rx="10" fill="#242240"/>
+  <text x="659" y="280" text-anchor="middle" fill="#FDE047" font-family="Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="700">P8 · 1.7W</text>
+  <text x="502" y="317" fill="#FFFFFF" font-family="Consolas, monospace" font-size="25" font-weight="700">39°C</text>
+  <rect x="502" y="332" width="188" height="6" rx="3" fill="#0B0B1A"/>
+  <rect x="502" y="332" width="28" height="6" rx="3" fill="url(#barPink)"/>
+  <text x="502" y="362" fill="#94A3B8" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5">HAGS ON · Flip-Model + VRR</text>
+
+  <!-- RAM -->
+  <rect x="720" y="256" width="220" height="122" rx="14" fill="#1B1933" stroke="#30295A" stroke-width="1"/>
+  <text x="736" y="280" fill="#94A3B8" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="0.6">MEMORY (RAM)</text>
+  <rect x="854" y="266" width="72" height="20" rx="10" fill="#242240"/>
+  <text x="890" y="280" text-anchor="middle" fill="#6EE7B7" font-family="Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="700">127 procs</text>
+  <text x="736" y="317" fill="#FFFFFF" font-family="Consolas, monospace" font-size="25" font-weight="700">5.41 GB</text>
+  <rect x="736" y="332" width="188" height="6" rx="3" fill="#0B0B1A"/>
+  <rect x="736" y="332" width="66" height="6" rx="3" fill="url(#barViolet)"/>
+  <text x="736" y="362" fill="#94A3B8" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5">10.3 GB free · Dual-Channel</text>
+
+  <!-- Network -->
+  <rect x="954" y="256" width="220" height="122" rx="14" fill="#1B1933" stroke="#30295A" stroke-width="1"/>
+  <text x="970" y="280" fill="#94A3B8" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="0.6">WI-FI LATENCY</text>
+  <text x="1158" y="280" text-anchor="end" fill="#FACC15" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" font-weight="700">Ping Test</text>
+  <text x="970" y="317" fill="#FFFFFF" font-family="Consolas, monospace" font-size="25" font-weight="700">2.5 ms</text>
+  <text x="970" y="346" fill="#6EE7B7" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" font-weight="600">RSC OFF · Nagle OFF · 0% Loss</text>
+  <text x="970" y="364" fill="#94A3B8" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5">DNS 1.1.1.1 / 8.8.8.8 · 3ms jitter</text>
+
+  <!-- Manual Toggles Preview Strip -->
+  <rect x="252" y="394" width="922" height="252" rx="14" fill="#1B1933" stroke="#30295A" stroke-width="1"/>
+  <text x="272" y="424" fill="#FFFFFF" font-family="Segoe UI, system-ui, sans-serif" font-size="15" font-weight="700">15 Manual ON/OFF Gaming Controls (Live Registry, Power &amp; Network)</text>
+  <rect x="1038" y="407" width="118" height="24" rx="12" fill="#10B981" fill-opacity="0.18"/>
+  <text x="1097" y="423" text-anchor="middle" fill="#6EE7B7" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="700">Auto-Backup ON</text>
+
+  <!-- Toggle Card 1 -->
+  <rect x="272" y="442" width="434" height="86" rx="11" fill="#121126" stroke="#10B981" stroke-opacity="0.45" stroke-width="1"/>
+  <text x="288" y="467" fill="#FFFFFF" font-family="Segoe UI, system-ui, sans-serif" font-size="13.5" font-weight="700">CPU Idle C-States &amp; 100% AC Unparking</text>
+  <text x="288" y="488" fill="#94A3B8" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5">Unlocks full Intel Turbo Boost &amp; AMD Precision Boost 2 clocks</text>
+  <text x="288" y="512" fill="#6EE7B7" font-family="Consolas, monospace" font-size="11">Now: IDLEDISABLE=0 · Min=5% · Unpark=100%</text>
+  <rect x="644" y="456" width="46" height="24" rx="12" fill="#10B981" fill-opacity="0.28" stroke="#10B981" stroke-width="1"/>
+  <circle cx="678" cy="468" r="8" fill="#10B981"/>
+
+  <!-- Toggle Card 2 -->
+  <rect x="722" y="442" width="434" height="86" rx="11" fill="#121126" stroke="#10B981" stroke-opacity="0.45" stroke-width="1"/>
+  <text x="738" y="467" fill="#FFFFFF" font-family="Segoe UI, system-ui, sans-serif" font-size="13.5" font-weight="700">Windowed Game Optimizations + VRAM Hygiene</text>
+  <text x="738" y="488" fill="#94A3B8" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5">Flip-model presentation (-1 to 2 frames lag) + frees dGPU VRAM</text>
+  <text x="738" y="512" fill="#6EE7B7" font-family="Consolas, monospace" font-size="11">Now: HAGS=ON · SwapEffectUpgrade=1 · DVR=OFF</text>
+  <rect x="1094" y="456" width="46" height="24" rx="12" fill="#10B981" fill-opacity="0.28" stroke="#10B981" stroke-width="1"/>
+  <circle cx="1128" cy="468" r="8" fill="#10B981"/>
+
+  <!-- Toggle Card 3 -->
+  <rect x="272" y="542" width="434" height="86" rx="11" fill="#121126" stroke="#10B981" stroke-opacity="0.45" stroke-width="1"/>
+  <text x="288" y="567" fill="#FFFFFF" font-family="Segoe UI, system-ui, sans-serif" font-size="13.5" font-weight="700">Low-Latency Network (Wi-Fi &amp; Ethernet)</text>
+  <text x="288" y="588" fill="#94A3B8" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5">Disables RSC &amp; Nagle's Algorithm + sets Cloudflare/Google DNS</text>
+  <text x="288" y="612" fill="#6EE7B7" font-family="Consolas, monospace" font-size="11">Now: RSC=OFF · TcpNoDelay=1 · 1.1.1.1 / 8.8.8.8</text>
+  <rect x="644" y="556" width="46" height="24" rx="12" fill="#10B981" fill-opacity="0.28" stroke="#10B981" stroke-width="1"/>
+  <circle cx="678" cy="568" r="8" fill="#10B981"/>
+
+  <!-- Toggle Card 4 -->
+  <rect x="722" y="542" width="434" height="86" rx="11" fill="#121126" stroke="#10B981" stroke-opacity="0.45" stroke-width="1"/>
+  <text x="738" y="567" fill="#FFFFFF" font-family="Segoe UI, system-ui, sans-serif" font-size="13.5" font-weight="700">Memory Anti-Stutter &amp; System Managed Pagefile</text>
+  <text x="738" y="588" fill="#94A3B8" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5">Compression ON + PageCombining OFF + NVMe SSD TRIM ON</text>
+  <text x="738" y="612" fill="#6EE7B7" font-family="Consolas, monospace" font-size="11">Now: Compress=ON · Comb=OFF · Pagefile=Auto</text>
+  <rect x="1094" y="556" width="46" height="24" rx="12" fill="#10B981" fill-opacity="0.28" stroke="#10B981" stroke-width="1"/>
+  <circle cx="1128" cy="568" r="8" fill="#10B981"/>
+</svg>
