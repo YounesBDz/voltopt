@@ -18,9 +18,21 @@ Before VoltOpt modifies your first setting (via **Apply Best Gaming** or any ind
 - UI flags (Widgets, Background Apps, Ad ID), original `StartType` & running state of every touched service
 - Original `hypervisorlaunchtype` (`auto` or `off`)
 
-## Manual Backup, Export & Full Undo
+## Manual Backup, Diff-Before-Undo & Selective Restore
 
-Open the **Backup & Undo** tab inside VoltOpt:
+In addition to `backup.json`, VoltOpt records every value it actually writes in:
+
+```text
+%LOCALAPPDATA%\VoltOpt\touched.json
+```
+
+Before restoring, VoltOpt compares **Live Windows State** against your saved `backup.json` and `touched.json` so you never accidentally overwrite a setting changed later by a Windows Update, GPU driver install, or OEM utility:
+
+- **Changed by VoltOpt (Checked by default):** The live value still matches what VoltOpt applied—safe to revert to your backup.
+- **External Change (Unchecked by default):** The live value differs from both your backup and what VoltOpt set. VoltOpt shows `Now: X -> Backup: Y` with a warning and requires you to explicitly check it if you want to overwrite it.
+- **Unchanged:** Already matches your original snapshot.
+
+Open the **Backup & Undo** tab inside VoltOpt to:
 - **Save Backup Now:** Overwrites/captures a fresh snapshot of your current state.
 - **Export Backup `.JSON`:** Saves a timestamped copy next to `voltopt.exe` for safekeeping.
-- **Restore Original Backup (Undo All):** Restores every single setting back to your laptop's saved snapshot (or clean Windows 11 defaults if no snapshot exists). Restart your laptop afterward.
+- **Review Diff & Undo / Restore Selected:** Inspect every touched setting, filter by *Changed Only* / *VoltOpt Only* / *External Drift* / *All Settings*, check/uncheck individual items, and restore only what you choose. Restart your laptop afterward.

@@ -10,7 +10,7 @@
   <img src="assets/get-it-on-github.svg" height="54" alt="Get it on GitHub Releases" />
 </a>
 &nbsp;&nbsp;
-<a href="https://github.com/YounesBDz/voltopt/releases/download/v2.1.3/VoltOpt-v2.1.3-Universal.zip">
+<a href="https://github.com/YounesBDz/voltopt/releases/download/v2.1.4/VoltOpt-v2.1.4-Universal.zip">
   <img src="assets/download-zip.svg" height="54" alt="Download Portable VoltOpt ZIP" />
 </a>
 
@@ -22,14 +22,14 @@
 ![Mode: 100% Offline](https://img.shields.io/badge/mode-100%25%20Offline-10B981?style=flat&labelColor=232334)
 [![License: MIT](https://img.shields.io/badge/license-MIT-3B82F6?style=flat&logo=opensourceinitiative&logoColor=white&labelColor=232334)](LICENSE)
 
-[![Release: v2.1.3](https://img.shields.io/badge/release-v2.1.3-F59E0B?style=flat&logo=github&logoColor=white&labelColor=232334)](https://github.com/YounesBDz/voltopt/releases/tag/v2.1.3)
+[![Release: v2.1.4](https://img.shields.io/badge/release-v2.1.4-F59E0B?style=flat&logo=github&logoColor=white&labelColor=232334)](https://github.com/YounesBDz/voltopt/releases/tag/v2.1.4)
 [![Build: GitHub Attested](https://img.shields.io/badge/build-Verified%20Provenance-10B981?style=flat&logo=githubactions&logoColor=white&labelColor=232334)](https://github.com/YounesBDz/voltopt/actions)
 [![Stars](https://img.shields.io/github/stars/YounesBDz/voltopt?style=flat&color=7C3AED&labelColor=232334)](https://github.com/YounesBDz/voltopt/stargazers)
 [![Downloads](https://img.shields.io/github/downloads/YounesBDz/voltopt/total?style=flat&color=10B981&labelColor=232334)](https://github.com/YounesBDz/voltopt/releases)
 
 <br />
 
-[Preview](#interface-preview) · [Why VoltOpt](#why-voltopt) · [Highlights](#core-highlights) · [15 Manual Tweaks](#15-manual-onoff-settings) · [Backup & Undo](#per-laptop-backup--1-click-undo) · [Security & Checksums](#verified-builds--checksums-v213) · [Build](#build-from-source) · [Wiki](docs/Home.md)
+[Preview](#interface-preview) · [Why VoltOpt](#why-voltopt) · [Highlights](#core-highlights) · [15 Manual Tweaks](#15-manual-onoff-settings) · [Diff-Before-Undo](#per-laptop-backup--diff-before-undo) · [Security & Checksums](#verified-builds--checksums-v214) · [Build](#build-from-source) · [Wiki](docs/Home.md)
 
 </div>
 
@@ -59,7 +59,8 @@ Most Windows "optimizers" are either blind one-way PowerShell scripts that break
 | **Safe for Laptop Turbo Boost (C-States ON)** | Yes | Often Broken | No |
 | **Works on Any Brand, CPU & GPU** | Intel · AMD · NVIDIA | Generic | Generic |
 | **15 Individual Manual ON/OFF Switches** | Yes (with live state) | No | Paywalled |
-| **Automatic Per-Laptop Backup & 1-Click Undo** | Exact JSON Snapshot | No / Partial | Partial |
+| **Automatic Per-Laptop Backup & Selective Undo** | Exact JSON Snapshot | No / Partial | Partial |
+| **Diff-Before-Undo & External Drift Detection** | Yes (Protects Updates) | No | No |
 | **Preserves OEM Fan & Thermal Control** | Always | Often Breaks | Sometimes |
 | **Open-Source + Verified GitHub Actions Build** | MIT + Provenance | Unverified | Closed Source |
 
@@ -76,6 +77,16 @@ Most Windows "optimizers" are either blind one-way PowerShell scripts that break
     <td width="50%" valign="top">
       <h3>15 Individual Manual ON/OFF Tweaks</h3>
       <p>Every optimization has its own live <strong>ON/OFF toggle switch</strong>, category filter, impact pill, plain-English description, and real-time <code>Now</code> vs <code>Rec</code> readout—plus a 1-click <strong>Apply Best Gaming</strong> button with responsive loading spinners and toast notifications.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>Diff-Before-Undo &amp; Drift Protection</h3>
+      <p>Never blindly overwrite a newer setting. Before restoring, VoltOpt shows a live <strong>Current vs Backup diff</strong>, tracks what it actually touched (<code>touched.json</code>), and flags <strong>External Changes</strong> (Windows Updates, GPU drivers, OEM apps) unchecked by default so you choose exactly what to revert.</p>
+    </td>
+    <td width="50%" valign="top">
+      <h3>Selective Per-Setting Restore &amp; Audit</h3>
+      <p>Every Undo doubles as a transparent <strong>Change Audit</strong>: filter by <em>Changed Only</em>, <em>VoltOpt Only</em>, <em>External Drift</em>, or <em>All Settings</em>, inspect exact <code>Now → Backup</code> values, and check only the individual tweaks you want to roll back.</p>
     </td>
   </tr>
   <tr>
@@ -137,31 +148,33 @@ Click any category below to inspect every reversible tweak inside VoltOpt:
 
 ---
 
-## Per-Laptop Backup & 1-Click Undo
+## Per-Laptop Backup & Diff-Before-Undo
 
 > [!IMPORTANT]
-> Before modifying your first setting, VoltOpt automatically snapshots **that exact laptop's** original power plan, registry keys, pagefile, MMAgent flags, network adapter DNS/RSC/Nagle values, service startup types, and hypervisor state to:
-> ```text
-> %LOCALAPPDATA%\VoltOpt\backup.json
-> ```
+> Before modifying your first setting, VoltOpt automatically snapshots **that exact laptop's** original power plan, registry keys, pagefile, MMAgent flags, network adapter DNS/RSC/Nagle values, service startup types, and hypervisor state to `%LOCALAPPDATA%\VoltOpt\backup.json`, and records every value VoltOpt actually writes in `%LOCALAPPDATA%\VoltOpt\touched.json`.
 
-From the **Backup & Undo** tab you can:
-- **Save Backup Now** — Capture a fresh snapshot anytime.
-- **Export Backup `.JSON`** — Save a portable backup copy right next to `voltopt.exe`.
-- **Restore Original Backup (Undo All)** — Revert every single change cleanly back to your laptop's exact baseline.
+### Live Diff Confirmation & External Drift Detection
+
+Windows Updates, GPU driver installs, or OEM utilities can change system settings *after* your initial backup. Instead of blindly overwriting newer settings on Undo, VoltOpt compares **Live Windows State** vs **Saved Backup** vs **`touched.json`** and classifies every setting:
+
+| Status Badge | Meaning | Default Selection |
+|---|---|---|
+| **Changed by VoltOpt** | Still matches the value VoltOpt applied—safe to revert to your backup. | **Checked** |
+| **External Change** | Differs from backup *and* from what VoltOpt set (likely modified by Windows Update, a driver, or an OEM app). Shows `Now: X → Backup: Y` with a drift warning. | **Unchecked** *(opt-in)* |
+| **Unchanged** | Already matches your original snapshot—no action needed. | *Disabled* |
+
+From the **Backup & Undo** tab (or the **Pre-Undo Confirmation Modal**), you can:
+- **Inspect the Change Audit** — Filter by *Changed Only*, *VoltOpt Only*, *External Drift*, or *All Settings* to see every single thing VoltOpt actually touched.
+- **Selective Per-Setting Restore** — Check or uncheck individual settings before restoring (with quick presets: *VoltOpt Only*, *All Changed*, *None*).
+- **Save Backup Now / Export `.JSON`** — Capture a fresh baseline or save a portable copy next to `voltopt.exe`.
 
 ---
 
-## Verified Builds & Checksums (`v2.1.3`)
+## Verified Builds & Checksums (`v2.1.4`)
 
-Every official release (`v2.1.2+`) is compiled directly on GitHub Actions (`windows-latest`), passes `cargo clippy --workspace -- -D warnings`, and is cryptographically attested via **`actions/attest-build-provenance`**.
+Every official release (`v2.1.2+`) is compiled directly on GitHub Actions (`windows-latest`), passes `cargo clippy --workspace -- -D warnings` and `cargo test --workspace`, and is cryptographically attested via **`actions/attest-build-provenance`**.
 
-| Asset | SHA-256 (`v2.1.3`) |
-|---|---|
-| [`VoltOpt-v2.1.3-Universal.zip`](https://github.com/YounesBDz/voltopt/releases/download/v2.1.3/VoltOpt-v2.1.3-Universal.zip) | `10a0237e7dbb0fa95aca88d5afb4274bfb30a1fe74f1ad23a6ead7ce80ceaf01` |
-| [`voltopt.exe`](https://github.com/YounesBDz/voltopt/releases/download/v2.1.3/voltopt.exe) | `8b0890ada43fe3a5e7b2b185912fae454f130be272c887c91d6b49cf52d31152` |
-
-Verify provenance & hash locally with GitHub CLI:
+Download `voltopt.exe`, `VoltOpt-v2.1.4-Universal.zip`, and `SHA256SUMS.txt` from the [v2.1.4 Release page](https://github.com/YounesBDz/voltopt/releases/tag/v2.1.4), and verify provenance & hash locally with GitHub CLI:
 
 ```powershell
 gh attestation verify .\voltopt.exe --repo YounesBDz/voltopt
