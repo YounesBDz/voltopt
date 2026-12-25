@@ -1,3 +1,8 @@
+// VoltOpt — Universal Gaming Optimizer, Per-Setting Toggles & Auto-Backup Engine
+// Author: YounesBDz (https://github.com/YounesBDz)
+// Repository: https://github.com/YounesBDz/voltopt
+// License: MIT
+
 use crate::system::{
     backup_file_path, parse_powercfg_ac, reg_get_multi_string, reg_get_string, reg_get_u32,
     run_hidden, run_powershell, LaptopProfile,

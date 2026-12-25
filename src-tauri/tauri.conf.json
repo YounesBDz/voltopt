@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "VoltOpt",
-  "version": "2.1.0",
-  "identifier": "com.youness.voltopt",
+  "version": "2.1.1",
+  "identifier": "com.younesbdz.voltopt",
   "build": {
     "frontendDist": "../ui"
   },
@@ -10,7 +10,7 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "VoltOpt — Universal Laptop Gaming Optimizer",
+        "title": "VoltOpt v2.1.1 — Universal Laptop Gaming Optimizer (by YounesBDz)",
         "width": 1220,
         "height": 820,
         "minWidth": 760,
@@ -26,6 +26,10 @@
   },
   "bundle": {
     "active": false,
+    "publisher": "YounesBDz",
+    "copyright": "Copyright (c) 2026 YounesBDz (MIT) — https://github.com/YounesBDz/voltopt",
+    "homepage": "https://github.com/YounesBDz/voltopt",
+    "license": "MIT",
     "icon": [
       "icons/icon.ico",
       "icons/icon.png"

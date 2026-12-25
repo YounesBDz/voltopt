@@ -1,3 +1,8 @@
+// VoltOpt — Universal Offline Laptop Gaming Optimizer
+// Author: YounesBDz (https://github.com/YounesBDz)
+// Repository: https://github.com/YounesBDz/voltopt
+// License: MIT
+
 const invoke = window.__TAURI__?.core?.invoke;
 
 const state = {
@@ -537,6 +542,16 @@ $("btn-relaunch-admin").addEventListener("click", async () => {
     await invoke("relaunch_as_admin");
   } catch (err) {
     showToast(`Admin elevation cancelled: ${err}`, "warn");
+  }
+});
+
+$("btn-open-github").addEventListener("click", async () => {
+  if (!invoke) return;
+  try {
+    await invoke("open_external_url", { url: "https://github.com/YounesBDz/voltopt" });
+    showToast("Opened github.com/YounesBDz/voltopt", "ok");
+  } catch (err) {
+    showToast(`Could not open browser: ${err}`, "warn");
   }
 });
 

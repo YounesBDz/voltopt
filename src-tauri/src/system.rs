@@ -1,3 +1,8 @@
+// VoltOpt — Universal Hardware Detection, Telemetry & Deep Offline Audit
+// Author: YounesBDz (https://github.com/YounesBDz)
+// Repository: https://github.com/YounesBDz/voltopt
+// License: MIT
+
 use chrono::Local;
 use serde::{Deserialize, Serialize};
 use std::os::windows::process::CommandExt;
@@ -1064,6 +1069,7 @@ $battHealth = if ($battStatic -and $battFull -and $battStatic.DesignedCapacity -
     let mut txt = String::new();
     txt.push_str("========================================================================\n");
     txt.push_str("  VOLTOPT — UNIVERSAL LAPTOP HARDWARE & SETTINGS AUDIT REPORT\n");
+    txt.push_str("  Author: YounesBDz | GitHub: https://github.com/YounesBDz/voltopt\n");
     txt.push_str("========================================================================\n");
     txt.push_str(&format!("Generated:    {}\n", generated_at));
     txt.push_str(&format!("Computer:     {} | Admin: {}\n", computer_name, is_admin_flag));

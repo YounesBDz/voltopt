@@ -15,7 +15,7 @@ Auto-detects any laptop brand, CPU (Intel / AMD), and GPU (NVIDIA / AMD / Intel)
   <img src="assets/get-it-on-github.svg" height="54" alt="Get it on GitHub Releases" />
 </a>
 &nbsp;&nbsp;
-<a href="https://github.com/YounesBDz/voltopt/releases/download/v2.1.0/VoltOpt-v2.1.0-Universal.zip">
+<a href="https://github.com/YounesBDz/voltopt/releases/download/v2.1.1/VoltOpt-v2.1.1-Universal.zip">
   <img src="assets/download-zip.svg" height="54" alt="Download Portable VoltOpt ZIP" />
 </a>
 
@@ -27,13 +27,13 @@ Auto-detects any laptop brand, CPU (Intel / AMD), and GPU (NVIDIA / AMD / Intel)
 ![Mode: 100% Offline](https://img.shields.io/badge/mode-100%25%20Offline-10B981?style=flat&logo=lightning&logoColor=white&labelColor=2d2d2d)
 [![License: MIT](https://img.shields.io/badge/license-MIT-3B82F6?style=flat&logo=opensourceinitiative&logoColor=white&labelColor=2d2d2d)](LICENSE)
 
-[![Release: v2.1.0](https://img.shields.io/badge/release-v2.1.0-F59E0B?style=flat&logo=github&logoColor=white&labelColor=2d2d2d)](https://github.com/YounesBDz/voltopt/releases/tag/v2.1.0)
+[![Release: v2.1.1](https://img.shields.io/badge/release-v2.1.1-F59E0B?style=flat&logo=github&logoColor=white&labelColor=2d2d2d)](https://github.com/YounesBDz/voltopt/releases/tag/v2.1.1)
 [![Stars](https://img.shields.io/github/stars/YounesBDz/voltopt?style=flat&color=7C3AED&labelColor=2d2d2d)](https://github.com/YounesBDz/voltopt/stargazers)
 [![Downloads](https://img.shields.io/github/downloads/YounesBDz/voltopt/total?style=flat&color=10B981&labelColor=2d2d2d)](https://github.com/YounesBDz/voltopt/releases)
 
 <br />
 
-[Features](#features) · [15 Manual Tweaks](#15-manual-onoff-settings) · [Backup & Undo](#backup--undo-center) · [Checksums & Security](#checksums--security-v210) · [Building](#build-from-source) · [License](#license)
+[Features](#features) · [15 Manual Tweaks](#15-manual-onoff-settings) · [Backup & Undo](#backup--undo-center) · [Checksums & Security](#checksums--security-v211) · [Building](#build-from-source) · [License](#license)
 
 </div>
 
@@ -81,12 +81,12 @@ From the **Backup & Undo** tab you can:
 - **Export Backup `.JSON`** — Save a portable copy next to `voltopt.exe`.
 - **Restore Original Backup (Undo All)** — Revert every setting cleanly back to your laptop's saved baseline.
 
-## Checksums & Security (`v2.1.0`)
+## Checksums & Security (`v2.1.1`)
 
 | File | Size | SHA-256 |
 |------|------|---------|
-| [`VoltOpt-v2.1.0-Universal.zip`](https://github.com/YounesBDz/voltopt/releases/download/v2.1.0/VoltOpt-v2.1.0-Universal.zip) | 2.55 MB | `dc63916bd35485bb877c0367c393c827384d869984fcf6ef449d273f5b49fad9` |
-| [`voltopt.exe`](https://github.com/YounesBDz/voltopt/releases/download/v2.1.0/voltopt.exe) | 8.28 MB | `0469a743894c5e157da81a718f80a85fbea796ced128b9fa63ddef070c80a6b3` |
+| [`VoltOpt-v2.1.1-Universal.zip`](https://github.com/YounesBDz/voltopt/releases/download/v2.1.1/VoltOpt-v2.1.1-Universal.zip) | 2.55 MB | `150a48ad289c25c96d5a1a6d0c98d8c9b8e39c52de33543fe5696e22b7a34f4e` |
+| [`voltopt.exe`](https://github.com/YounesBDz/voltopt/releases/download/v2.1.1/voltopt.exe) | 8.28 MB | `c13dd1131e9eb8b1bb781ed88f61ecc929694a1380967fc66bde5a2f8baa1e94` |
 
 > **100% Open-Source & Offline:** Unsigned Rust/Tauri binaries that modify Windows registry/power settings can occasionally trigger a generic `!ml` heuristic false positive in Defender. Every line of source code is open in this repository so you can audit and compile it yourself below.
 

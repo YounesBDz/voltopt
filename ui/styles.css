@@ -1,3 +1,10 @@
+/*
+ * VoltOpt — Universal Offline Laptop Gaming Optimizer
+ * Author: YounesBDz (https://github.com/YounesBDz)
+ * Repository: https://github.com/YounesBDz/voltopt
+ * License: MIT
+ */
+
 :root {
   --color-primary: #7C3AED;
   --color-primary-hover: #6D28D9;
@@ -157,6 +164,29 @@ html, body {
 .status-pill.ok .dot { background: var(--color-ok); }
 .status-pill.ok { color: #A7F3D0; background: rgba(16, 185, 129, 0.14); }
 .status-pill.warn { color: #FDE68A; background: rgba(245, 158, 11, 0.14); }
+
+.github-link-btn {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg);
+  color: var(--color-fg);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 150ms ease, background 150ms ease;
+}
+.github-link-btn:hover {
+  border-color: var(--color-flash);
+  background: rgba(250, 204, 21, 0.08);
+}
+.github-link-btn svg { flex-shrink: 0; color: #fff; }
+.gh-meta { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+.gh-meta strong { font-size: 11.5px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gh-meta small { font-size: 10.5px; color: var(--color-fg-muted); }
 
 /* Main Content */
 .main-content {
@@ -612,7 +642,8 @@ html, body {
 
 @media (max-width: 860px) {
   .app-shell { grid-template-columns: 68px 1fr; }
-  .brand-text, .nav-btn span, #backup-pill, #admin-pill-text { display: none; }
+  .brand-text, .nav-btn span, #backup-pill, #admin-pill-text, .gh-meta { display: none; }
+  .github-link-btn { justify-content: center; padding: 8px; }
   .brand { justify-content: center; padding: 4px 0; }
   .nav-btn { justify-content: center; padding: 10px; }
   .status-pill { justify-content: center; padding: 8px; }

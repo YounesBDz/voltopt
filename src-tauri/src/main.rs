@@ -1,3 +1,8 @@
+// VoltOpt — Universal Offline Laptop Gaming Optimizer
+// Author: YounesBDz (https://github.com/YounesBDz)
+// Repository: https://github.com/YounesBDz/voltopt
+// License: MIT
+
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod optimizer;
@@ -113,6 +118,15 @@ fn save_audit_report(report_text: String) -> Result<String, String> {
 }
 
 #[tauri::command]
+fn open_external_url(url: String) -> Result<(), String> {
+    if !url.starts_with("https://github.com/YounesBDz") {
+        return Err("Only official VoltOpt GitHub URLs can be opened.".into());
+    }
+    system::run_hidden("cmd.exe", &["/C", "start", "", &url])?;
+    Ok(())
+}
+
+#[tauri::command]
 fn relaunch_as_admin(app: tauri::AppHandle) -> Result<(), String> {
     let exe = std::env::current_exe().map_err(|e| format!("Cannot locate executable: {}", e))?;
     let exe_str = exe.to_string_lossy().replace('\'', "''");
@@ -148,6 +162,7 @@ fn main() {
             apply_optimizations,
             undo_optimizations,
             save_audit_report,
+            open_external_url,
             relaunch_as_admin,
         ])
         .run(tauri::generate_context!())
