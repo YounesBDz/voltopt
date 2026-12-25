@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laptop Gaming Optimizer</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" aria-label="Primary Navigation">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">LAPTOP OPT</div>
+          <div class="brand-sub">Universal · Any CPU/GPU</div>
+        </div>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-btn active" data-view="dashboard" type="button">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-btn" data-view="tweaks" type="button">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+          <span>Gaming Tweaks</span>
+        </button>
+        <button class="nav-btn" data-view="audit" type="button">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <span>Full Laptop Audit</span>
+        </button>
+        <button class="nav-btn" data-view="guide" type="button">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          <span>Custom Gaming Guide</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div id="backup-pill" class="badge">Auto-Backup Ready</div>
+        <div id="admin-pill" class="status-pill warn">
+          <span class="dot"></span>
+          <span id="admin-pill-text">Checking rights...</span>
+        </div>
+        <button id="btn-relaunch-admin" class="btn btn-outline btn-sm hidden" type="button">
+          Relaunch as Admin
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <h1 id="page-title" class="page-title">Universal Laptop Telemetry &amp; Gaming Readiness</h1>
+          <p id="page-subtitle" class="page-subtitle">Detecting laptop hardware (Intel / AMD / NVIDIA)...</p>
+        </div>
+        <div class="topbar-actions">
+          <span id="live-clock" class="mono muted">--:--:--</span>
+          <button id="btn-refresh-all" class="btn btn-outline btn-sm" type="button">Refresh Status</button>
+        </div>
+      </header>
+
+      <!-- VIEW 1: DASHBOARD -->
+      <section id="view-dashboard" class="view active">
+        <!-- Score + Primary Action Hero -->
+        <div class="hero-card">
+          <div class="score-block">
+            <div class="score-ring" id="score-ring">
+              <span id="gaming-score" class="score-num">--</span>
+              <span class="score-label">SCORE</span>
+            </div>
+            <div>
+              <h2 class="hero-heading">Laptop Gaming Readiness</h2>
+              <p id="score-summary" class="muted">Scanning system configuration...</p>
+              <div class="hero-toggles">
+                <label class="toggle-chip" title="Lowers CPU/SSD heat on thin laptops (EPP=20 + Efficient Boost) with minimal FPS loss">
+                  <input type="checkbox" id="opt-cool-mode" />
+                  <span>Cool Mode (Lower Temps)</span>
+                </label>
+                <label class="toggle-chip danger-chip" title="Boosts CPU/1% lows by +5-12%, pauses WSL2/Hyper-V VMs until Undo">
+                  <input type="checkbox" id="opt-disable-vbs" />
+                  <span>Disable VBS (+FPS, pauses VMs)</span>
+                </label>
+              </div>
+            </div>
+          </div>
+          <div class="hero-actions">
+            <button id="btn-apply-all" class="btn btn-primary" type="button">Apply Best Gaming Settings</button>
+            <button id="btn-undo-all" class="btn btn-danger-outline" type="button">Undo All (Restore Backup)</button>
+          </div>
+        </div>
+
+        <!-- Telemetry Grid -->
+        <div class="grid-4">
+          <article class="metric-card">
+            <div class="metric-head">
+              <span class="metric-label">CPU Load</span>
+              <span id="cpu-cores" class="badge">--T</span>
+            </div>
+            <div id="cpu-usage" class="metric-value mono">--%</div>
+            <div class="bar-track"><div id="cpu-bar" class="bar-fill"></div></div>
+            <div id="cpu-name" class="metric-foot truncate">Detecting processor...</div>
+          </article>
+
+          <article class="metric-card">
+            <div class="metric-head">
+              <span id="gpu-card-label" class="metric-label">Primary GPU</span>
+              <span id="gpu-pstate" class="badge">--</span>
+            </div>
+            <div id="gpu-temp" class="metric-value mono">--</div>
+            <div class="bar-track"><div id="gpu-vram-bar" class="bar-fill accent"></div></div>
+            <div id="gpu-detail" class="metric-foot truncate">Detecting graphics...</div>
+          </article>
+
+          <article class="metric-card">
+            <div class="metric-head">
+              <span class="metric-label">Memory (RAM)</span>
+              <span id="proc-count" class="badge">-- procs</span>
+            </div>
+            <div id="ram-usage" class="metric-value mono">-- GB</div>
+            <div class="bar-track"><div id="ram-bar" class="bar-fill"></div></div>
+            <div id="ram-detail" class="metric-foot">Calculating memory...</div>
+          </article>
+
+          <article class="metric-card">
+            <div class="metric-head">
+              <span id="net-card-label" class="metric-label">Network Latency</span>
+              <button id="btn-ping" class="link-btn" type="button">Ping Test</button>
+            </div>
+            <div id="ping-avg" class="metric-value mono">-- ms</div>
+            <div id="ping-detail" class="metric-foot">Click Ping Test to measure router &amp; DNS jitter</div>
+          </article>
+        </div>
+
+        <!-- Action Output Log -->
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Execution Log &amp; Per-Laptop Backup Status</h3>
+            <span id="reboot-banner" class="badge warn hidden">Restart recommended to apply all changes</span>
+          </div>
+          <div id="action-log" class="log-box">
+            <div class="log-line muted">Ready. Before making any change, this app automatically backs up this laptop's exact original settings so Undo works safely on any machine.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: GAMING TWEAKS -->
+      <section id="view-tweaks" class="view">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>Universal Laptop Optimization Groups</h3>
+              <p class="muted small">Works automatically on Intel &amp; AMD CPUs, NVIDIA / AMD / Intel GPUs, and Wi-Fi or Ethernet.</p>
+            </div>
+            <div class="inline-actions">
+              <button id="btn-apply-selected" class="btn btn-primary btn-sm" type="button">Apply Selected</button>
+              <button id="btn-undo-selected" class="btn btn-danger-outline btn-sm" type="button">Undo All</button>
+            </div>
+          </div>
+
+          <div class="cat-grid">
+            <label class="cat-check"><input type="checkbox" id="chk-power" checked /><span><strong>CPU &amp; AC Power Plan</strong><small>C-states ON (Intel/AMD Boost), Min 5%/Max 100%, Cores unparked, PCIe/Wi-Fi/USB Max Perf</small></span></label>
+            <label class="cat-check"><input type="checkbox" id="chk-gpu" checked /><span><strong>GPU, VRAM &amp; Gaming</strong><small>HAGS ON, Windowed Opt + VRR, VRAM hygiene, Game Mode ON, DVR OFF, MMCSS, TDR 8s</small></span></label>
+            <label class="cat-check"><input type="checkbox" id="chk-memory" checked /><span><strong>Memory &amp; SSD TRIM</strong><small>System Managed Pagefile, SSD TRIM ON, Compression ON, PageCombining &amp; PreLaunch OFF</small></span></label>
+            <label class="cat-check"><input type="checkbox" id="chk-network" checked /><span><strong>Active Network Latency</strong><small>All active Wi-Fi/Ethernet adapters: RSC OFF, Nagle OFF, DNS 1.1.1.1 &amp; 8.8.8.8</small></span></label>
+            <label class="cat-check"><input type="checkbox" id="chk-bloat" checked /><span><strong>Telemetry &amp; Orphaned Drivers</strong><small>Widgets/BgApps/AdID OFF, installed telemetry svcs disabled, missing .sys driver errors fixed</small></span></label>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Live System Setting Verification</h3>
+            <span id="tweak-count-badge" class="badge">-- / -- optimal</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Status</th>
+                  <th>Category</th>
+                  <th>Setting</th>
+                  <th>Current Value</th>
+                  <th>Recommended</th>
+                  <th>Impact</th>
+                </tr>
+              </thead>
+              <tbody id="tweaks-tbody">
+                <tr><td colspan="6" class="muted">Loading live system settings...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: DEEP PC AUDIT -->
+      <section id="view-audit" class="view">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>Complete Laptop Hardware, OS, Network &amp; Event Log Audit</h3>
+              <p id="audit-meta" class="muted small">100% read-only full system scan tailored to this laptop.</p>
+            </div>
+            <div class="inline-actions">
+              <button id="btn-run-audit" class="btn btn-primary btn-sm" type="button">Run Full Audit</button>
+              <button id="btn-copy-audit" class="btn btn-outline btn-sm" type="button" disabled>Copy Report</button>
+              <button id="btn-save-audit" class="btn btn-outline btn-sm" type="button" disabled>Save .TXT</button>
+            </div>
+          </div>
+
+          <div id="audit-findings" class="findings-list">
+            <div class="muted small">Click "Run Full Audit" to inspect CPU, GPU, RAM channels, Battery wear, NVMe SMART, TRIM, Network jitter, Device Manager, and post-boot Event Logs.</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Full Report Output</h3>
+            <span id="save-path-note" class="muted small mono"></span>
+          </div>
+          <pre id="audit-raw" class="report-pre">No audit run yet.</pre>
+        </div>
+      </section>
+
+      <!-- VIEW 4: DYNAMIC CUSTOM GAMING GUIDE -->
+      <section id="view-guide" class="view">
+        <div id="dynamic-guide-grid" class="grid-2">
+          <article class="panel">
+            <h3>Detecting Laptop Hardware...</h3>
+            <p class="muted small">Generating personalized NVIDIA / AMD / Intel &amp; VRAM recommendations...</p>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

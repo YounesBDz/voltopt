@@ -1,0 +1,20 @@
+# Rust build outputs (large binaries - attach via GitHub Releases instead)
+/src-tauri/target/
+**/target/
+*.pdb
+
+# Generated Tauri schemas
+/src-tauri/gen/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.txt
+!README.md
+
+# Local backups & audit reports
+backup.json
+Laptop-Audit-Report_*.txt
+PC-Audit-Report_*.txt

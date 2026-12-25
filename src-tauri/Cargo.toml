@@ -1,0 +1,24 @@
+[package]
+name = "pc-gaming-opt"
+version = "2.0.0"
+description = "Universal Laptop Gaming Optimizer & Deep Hardware Audit Desktop App"
+authors = ["YOUNESS"]
+license = "MIT"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sysinfo = "0.33"
+winreg = "0.55"
+chrono = "0.4"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
