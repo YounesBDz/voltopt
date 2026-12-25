@@ -33,7 +33,7 @@ Auto-detects any laptop brand, CPU (Intel / AMD), and GPU (NVIDIA / AMD / Intel)
 
 <br />
 
-[Features](#features) · [15 Manual Tweaks](#15-manual-onoff-settings) · [Backup & Undo](#backup--undo-center) · [Checksums & Security](#checksums--security-v211) · [Building](#build-from-source) · [License](#license)
+[Features](#features) · [15 Manual Tweaks](#15-manual-onoff-settings) · [Backup & Undo](#backup--undo-center) · [Wiki & Docs](docs/Home.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md) · [License](LICENSE)
 
 </div>
 
@@ -81,14 +81,16 @@ From the **Backup & Undo** tab you can:
 - **Export Backup `.JSON`** — Save a portable copy next to `voltopt.exe`.
 - **Restore Original Backup (Undo All)** — Revert every setting cleanly back to your laptop's saved baseline.
 
-## Checksums & Security (`v2.1.1`)
+## Checksums & Security (`v2.1.2` Verified Build)
 
-| File | Size | SHA-256 |
-|------|------|---------|
-| [`VoltOpt-v2.1.1-Universal.zip`](https://github.com/YounesBDz/voltopt/releases/download/v2.1.1/VoltOpt-v2.1.1-Universal.zip) | 2.55 MB | `150a48ad289c25c96d5a1a6d0c98d8c9b8e39c52de33543fe5696e22b7a34f4e` |
-| [`voltopt.exe`](https://github.com/YounesBDz/voltopt/releases/download/v2.1.1/voltopt.exe) | 8.28 MB | `c13dd1131e9eb8b1bb781ed88f61ecc929694a1380967fc66bde5a2f8baa1e94` |
+Every official release (`v2.1.2+`) is compiled directly by GitHub Actions with `actions/attest-build-provenance` and ships with `SHA256SUMS.txt`.
 
-> **100% Open-Source & Offline:** Unsigned Rust/Tauri binaries that modify Windows registry/power settings can occasionally trigger a generic `!ml` heuristic false positive in Defender. Every line of source code is open in this repository so you can audit and compile it yourself below.
+Verify any downloaded binary locally:
+```powershell
+gh attestation verify .\voltopt.exe --repo YounesBDz/voltopt
+```
+
+See [SECURITY.md](SECURITY.md) and the [Documentation / Wiki](docs/Home.md) for full details.
 
 ## Build from Source
 

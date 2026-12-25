@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: VoltOpt Documentation & Wiki
+    url: https://github.com/YounesBDz/voltopt/wiki
+    about: Read guides on all 15 settings, Backup & Undo, and GPU tuning before opening an issue.
+  - name: GitHub Discussions
+    url: https://github.com/YounesBDz/voltopt/discussions
+    about: Ask questions, share laptop benchmarks, or discuss gaming setups.

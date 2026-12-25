@@ -1,0 +1,17 @@
+name: Feature Request
+description: Suggest a new laptop optimization, hardware sensor, or UI improvement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Feature Description
+      description: What setting or feature should VoltOpt add?
+    validations:
+      required: true
+  - type: textarea
+    id: safety
+    attributes:
+      label: Compatibility & Reversibility
+      description: Does it work safely across Intel/AMD/NVIDIA laptops and can it be undone cleanly?
