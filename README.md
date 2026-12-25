@@ -1,5 +1,9 @@
 # Laptop Gaming Optimizer (Rust + Tauri v2)
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-7C3AED.svg)](LICENSE)
+[![VirusTotal ZIP](https://img.shields.io/badge/VirusTotal%20ZIP-0%2F62%20Clean-10B981.svg)](https://www.virustotal.com/gui/file/76da5e56c7e9f94b3895721788f7b8bf5b80fc0e7d48d495a2879f8a6671e729)
+[![VirusTotal EXE](https://img.shields.io/badge/VirusTotal%20EXE-1%2F70%20(False%20Positive)-F59E0B.svg)](https://www.virustotal.com/gui/file/73ed4f9444cfddb608f8cfd66b3e0c08de85dfdc05aabc35ea12402bcf3952ed)
+
 A fast, 100% offline, universal Windows 10/11 laptop performance optimizer and hardware auditor built with **Rust** and **Tauri v2**.
 
 Works on **any Windows laptop** (Intel or AMD CPU · NVIDIA, AMD Radeon, or Intel Arc/UHD GPU · Wi-Fi or Ethernet).
@@ -18,6 +22,16 @@ Works on **any Windows laptop** (Intel or AMD CPU · NVIDIA, AMD Radeon, or Inte
 - **Per-Laptop Auto-Backup & True Undo:** Automatically saves that laptop's exact original settings to `%LOCALAPPDATA%\LaptopGamingOptimizer\backup.json` before applying anything so **Undo All** restores that machine's true baseline.
 - **Deep Offline Audit Scanner:** Generates and exports a complete `.txt` audit report covering hardware, power, storage SMART, network latency, Device Manager, and post-boot Event Logs.
 - **Personalized Gaming Guide:** Automatically adapts NVIDIA Control Panel / AMD Adrenalin / Intel Graphics, VRAM texture tier, and FPS cap recommendations to the detected laptop.
+
+## Security & VirusTotal Results (`v2.0.0`)
+
+| File | Size | VirusTotal Result | SHA-256 | Report |
+|------|------|-------------------|---------|--------|
+| `Laptop-Gaming-Optimizer-Universal.zip` | 2.49 MB | **0 / 62** Clean | `76da5e56c7e9f94b3895721788f7b8bf5b80fc0e7d48d495a2879f8a6671e729` | [View Report](https://www.virustotal.com/gui/file/76da5e56c7e9f94b3895721788f7b8bf5b80fc0e7d48d495a2879f8a6671e729) |
+| `pc-gaming-opt.exe` | 8.21 MB | **1 / 70** *(69/70 Clean)* | `73ed4f9444cfddb608f8cfd66b3e0c08de85dfdc05aabc35ea12402bcf3952ed` | [View Report](https://www.virustotal.com/gui/file/73ed4f9444cfddb608f8cfd66b3e0c08de85dfdc05aabc35ea12402bcf3952ed) |
+
+> **Note on the single `pc-gaming-opt.exe` flag (`Microsoft: Trojan:Win32/Wacatac.B!ml`):**  
+> `!ml` is Microsoft Defender's generic machine-learning heuristic that commonly flags newly compiled, unsigned Rust/Tauri executables that modify Windows registry/power settings. All 69 other engines (Bitdefender, Kaspersky, ESET, CrowdStrike, Malwarebytes, Avast, Sophos, etc.) report **Undetected**. The entire codebase is 100% open-source and offline—you can inspect every line and compile it yourself using the steps below.
 
 ## Build from Source
 
