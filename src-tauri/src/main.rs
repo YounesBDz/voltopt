@@ -10,9 +10,9 @@ mod system;
 
 use chrono::Local;
 use optimizer::{
-    apply_gaming_optimizations, build_dynamic_gaming_guide, export_backup_copy, read_backup_info,
-    save_backup_snapshot, toggle_single_setting, undo_gaming_optimizations, ActionReport,
-    ApplyOptions, BackupInfo, GuideSection,
+    apply_gaming_optimizations, build_dynamic_gaming_guide, compute_undo_diff, export_backup_copy,
+    read_backup_info, save_backup_snapshot, toggle_single_setting, undo_gaming_optimizations,
+    ActionReport, ApplyOptions, BackupInfo, GuideSection, UndoDiffReport,
 };
 use std::sync::Mutex;
 use sysinfo::System;
@@ -98,8 +98,14 @@ fn apply_optimizations(options: ApplyOptions, state: State<'_, AppState>) -> Act
 }
 
 #[tauri::command]
-fn undo_optimizations(state: State<'_, AppState>) -> ActionReport {
-    undo_gaming_optimizations(state.is_admin)
+fn get_undo_diff(state: State<'_, AppState>) -> UndoDiffReport {
+    let profile = state.profile.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    compute_undo_diff(&profile)
+}
+
+#[tauri::command]
+fn undo_optimizations(selected_keys: Option<Vec<String>>, state: State<'_, AppState>) -> ActionReport {
+    undo_gaming_optimizations(state.is_admin, selected_keys)
 }
 
 #[tauri::command]
@@ -160,6 +166,7 @@ fn main() {
             run_ping_test,
             run_deep_audit,
             apply_optimizations,
+            get_undo_diff,
             undo_optimizations,
             save_audit_report,
             open_external_url,

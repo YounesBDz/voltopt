@@ -30,6 +30,15 @@ pub fn backup_file_path() -> PathBuf {
     primary
 }
 
+pub fn touched_file_path() -> PathBuf {
+    let base = std::env::var("LOCALAPPDATA")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| std::env::temp_dir());
+    let dir = base.join("VoltOpt");
+    let _ = std::fs::create_dir_all(&dir);
+    dir.join("touched.json")
+}
+
 pub fn run_hidden(program: &str, args: &[&str]) -> Result<String, String> {
     let output = Command::new(program)
         .args(args)

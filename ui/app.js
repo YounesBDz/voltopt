@@ -12,6 +12,12 @@ const state = {
   activeCategory: "All",
   lastAuditText: "",
   busy: false,
+  diffReport: null,
+  auditDiffFilter: "changed",
+  auditSelectedKeys: new Set(),
+  modalSelectedKeys: new Set(),
+  modalShowUnchanged: false,
+  modalSourceBtnId: null,
 };
 
 function $(id) { return document.getElementById(id); }
@@ -97,7 +103,10 @@ document.querySelectorAll(".nav-btn").forEach((btn) => {
     btn.classList.add("active");
     $(`view-${view}`).classList.add("active");
     updateHeaderForView(view);
-    if (view === "backup") refreshBackupInfo();
+    if (view === "backup") {
+      refreshBackupInfo();
+      refreshInlineDiff();
+    }
   });
 });
 
@@ -404,31 +413,296 @@ async function handleApplyAll(sourceBtnId) {
   }
 }
 
-// Undo All (Restore Backup)
-async function handleUndoAll(sourceBtnId) {
+// Diff Row Renderer (shared by Inline Backup Audit & Pre-Undo Modal)
+function renderDiffRows(containerEl, items, selectedSet, onToggle) {
+  if (!items || items.length === 0) {
+    containerEl.innerHTML = `<div class="muted small">No settings match this filter.</div>`;
+    return;
+  }
+
+  containerEl.innerHTML = items
+    .map((item) => {
+      const isUnchanged = item.status === "unchanged";
+      const isChecked = !isUnchanged && selectedSet.has(item.key);
+      const statusBadge =
+        item.status === "voltopt"
+          ? `<span class="badge ok">Changed by VoltOpt</span>`
+          : item.status === "external"
+          ? `<span class="badge warn">External Change</span>`
+          : `<span class="badge">Unchanged</span>`;
+      const rebootBadge = item.needs_reboot ? `<span class="badge">Restart</span>` : "";
+
+      const valuesHtml = isUnchanged
+        ? `<div class="diff-values">
+             <span class="diff-val-now">Current &amp; Backup: ${escapeHtml(item.current_value)}</span>
+           </div>`
+        : `<div class="diff-values">
+             <span class="diff-val-now">Now: ${escapeHtml(item.current_value)}</span>
+             <span class="diff-arrow">&rarr;</span>
+             <span class="diff-val-backup">Backup: ${escapeHtml(item.backup_value)}</span>
+           </div>`;
+
+      return `
+        <label class="diff-row status-${escapeHtml(item.status)}">
+          <input type="checkbox" class="diff-check" data-key="${escapeHtml(item.key)}" ${isChecked ? "checked" : ""} ${isUnchanged ? "disabled" : ""} />
+          <div>
+            <div class="diff-row-head">
+              <span class="diff-row-title">${escapeHtml(item.label)}</span>
+              <div class="diff-row-badges">
+                <span class="badge">${escapeHtml(item.category)}</span>
+                ${statusBadge}
+                ${rebootBadge}
+              </div>
+            </div>
+            ${valuesHtml}
+          </div>
+        </label>`;
+    })
+    .join("");
+
+  containerEl.querySelectorAll(".diff-check").forEach((chk) => {
+    chk.addEventListener("change", (e) => {
+      const key = e.target.dataset.key;
+      if (e.target.checked) selectedSet.add(key);
+      else selectedSet.delete(key);
+      if (onToggle) onToggle();
+    });
+  });
+}
+
+function buildStatsBadgesHtml(rep) {
+  const extCls = rep.external_changed_count > 0 ? "warn" : "";
+  return `
+    <span class="badge ok">${rep.voltopt_changed_count} VoltOpt</span>
+    <span class="badge ${extCls}">${rep.external_changed_count} External</span>
+    <span class="badge">${rep.unchanged_count} Unchanged</span>
+  `;
+}
+
+function buildExternalWarningText(count) {
+  return `${count} setting(s) differ from your backup but do not match what VoltOpt set — likely modified by a Windows feature update, driver install, or OEM utility. They are unchecked by default so Restore will not silently overwrite newer values. Review and check any you still want to revert.`;
+}
+
+// Inline Backup Diff & Change Audit
+function updateAuditRestoreButton() {
+  const btn = $("btn-audit-restore-selected");
+  if (!btn) return;
+  const count = state.auditSelectedKeys.size;
+  const label = btn.querySelector(".btn-label");
+  if (label) label.textContent = `Restore Selected (${count})`;
+  btn.disabled = count === 0 || state.busy;
+}
+
+function renderInlineDiff() {
+  const rep = state.diffReport;
+  const listEl = $("audit-diff-list");
+  const statsEl = $("audit-diff-stats");
+  const warnEl = $("audit-diff-warning");
+
+  if (!rep) {
+    listEl.innerHTML = `<div class="muted small">Click "Refresh Diff" to compare current Windows settings against your backup snapshot.</div>`;
+    return;
+  }
+
+  if (!rep.has_backup) {
+    statsEl.innerHTML = `<span class="badge warn">No backup snapshot yet</span>`;
+    warnEl.classList.add("hidden");
+    listEl.innerHTML = `<div class="muted small">No backup.json exists yet. Click "Save Backup Now" or apply a tweak to capture your baseline snapshot first.</div>`;
+    updateAuditRestoreButton();
+    return;
+  }
+
+  statsEl.innerHTML = buildStatsBadgesHtml(rep);
+
+  if (rep.external_changed_count > 0) {
+    warnEl.textContent = buildExternalWarningText(rep.external_changed_count);
+    warnEl.classList.remove("hidden");
+  } else {
+    warnEl.classList.add("hidden");
+  }
+
+  let filtered = rep.items;
+  if (state.auditDiffFilter === "changed") {
+    filtered = rep.items.filter((i) => i.status !== "unchanged");
+  } else if (state.auditDiffFilter === "voltopt") {
+    filtered = rep.items.filter((i) => i.status === "voltopt");
+  } else if (state.auditDiffFilter === "external") {
+    filtered = rep.items.filter((i) => i.status === "external");
+  }
+
+  if (filtered.length === 0 && state.auditDiffFilter === "changed") {
+    listEl.innerHTML = `<div class="muted small">All ${rep.unchanged_count} backed-up settings currently match your original snapshot.</div>`;
+  } else {
+    renderDiffRows(listEl, filtered, state.auditSelectedKeys, updateAuditRestoreButton);
+  }
+  updateAuditRestoreButton();
+}
+
+async function refreshInlineDiff() {
+  if (!invoke) return;
+  setBtnLoading("btn-refresh-diff", true, "Comparing...");
+  try {
+    const rep = await invoke("get_undo_diff");
+    state.diffReport = rep;
+    state.auditSelectedKeys = new Set(
+      rep.items.filter((i) => i.selected_by_default).map((i) => i.key)
+    );
+    renderInlineDiff();
+  } catch (err) {
+    $("audit-diff-list").innerHTML = `<div class="muted small">Failed to load diff: ${escapeHtml(err)}</div>`;
+  } finally {
+    setBtnLoading("btn-refresh-diff", false);
+  }
+}
+
+// Pre-Undo Diff Confirmation Modal
+function updateModalConfirmButton() {
+  const btn = $("btn-confirm-undo-modal");
+  const footNote = $("undo-modal-foot-note");
+  const label = btn.querySelector(".btn-label");
+  const rep = state.diffReport;
+
+  if (!rep) {
+    btn.disabled = true;
+    return;
+  }
+
+  if (!rep.has_backup) {
+    if (label) label.textContent = "Restore Windows Defaults";
+    btn.disabled = state.busy;
+    footNote.textContent = "No backup.json found — will apply clean Windows 11 defaults.";
+    return;
+  }
+
+  const count = state.modalSelectedKeys.size;
+  if (label) label.textContent = `Restore Selected (${count})`;
+  btn.disabled = count === 0 || state.busy;
+
+  const extSelected = rep.items.filter(
+    (i) => i.status === "external" && state.modalSelectedKeys.has(i.key)
+  ).length;
+  if (extSelected > 0) {
+    footNote.textContent = `Includes ${extSelected} externally-modified setting(s) you opted to overwrite.`;
+  } else if (count > 0) {
+    footNote.textContent = `${count} setting(s) will be reverted to your backup snapshot.`;
+  } else {
+    footNote.textContent = "Select at least one setting to restore, or click Cancel.";
+  }
+}
+
+function renderUndoModalBody() {
+  const rep = state.diffReport;
+  const bodyEl = $("undo-modal-body");
+  const toolbarEl = $("undo-modal-toolbar");
+  const statsEl = $("undo-modal-stats");
+  const warnEl = $("undo-modal-warning");
+  const subEl = $("undo-modal-sub");
+
+  if (!rep) return;
+
+  if (!rep.has_backup) {
+    subEl.textContent = "No baseline backup snapshot found on this laptop.";
+    toolbarEl.classList.add("hidden");
+    warnEl.textContent =
+      "No backup.json exists yet. Proceeding will restore clean Windows 11 defaults (Balanced power plan, DHCP DNS, RSC ON, System Managed Pagefile, and Hypervisor Auto).";
+    warnEl.classList.remove("hidden");
+    bodyEl.innerHTML = `<div class="muted small">Tip: In the future, VoltOpt automatically saves a snapshot before your first tweak so you can see a per-setting diff here.</div>`;
+    updateModalConfirmButton();
+    return;
+  }
+
+  subEl.textContent = `Backup for ${rep.backup_laptop_model || "this laptop"} · captured ${rep.backup_created_at || ""}`;
+  toolbarEl.classList.remove("hidden");
+  statsEl.innerHTML = buildStatsBadgesHtml(rep);
+
+  if (rep.external_changed_count > 0) {
+    warnEl.textContent = buildExternalWarningText(rep.external_changed_count);
+    warnEl.classList.remove("hidden");
+  } else {
+    warnEl.classList.add("hidden");
+  }
+
+  const visibleItems = state.modalShowUnchanged
+    ? rep.items
+    : rep.items.filter((i) => i.status !== "unchanged");
+
+  if (visibleItems.length === 0) {
+    bodyEl.innerHTML = `<div class="muted small">Everything already matches your saved backup (${rep.unchanged_count} settings checked). Toggle "Show unchanged" to inspect all backed-up values.</div>`;
+  } else {
+    renderDiffRows(bodyEl, visibleItems, state.modalSelectedKeys, updateModalConfirmButton);
+  }
+  updateModalConfirmButton();
+}
+
+async function openUndoDiffModal(sourceBtnId) {
   if (!invoke || state.busy) return;
-  state.busy = true;
-  setBtnLoading(sourceBtnId, true, "Restoring...");
-  clearLog();
-  appendLog("info", "Undo", "Restoring saved laptop backup...");
+  state.modalSourceBtnId = sourceBtnId;
+  state.modalShowUnchanged = false;
+  $("chk-modal-show-unchanged").checked = false;
+
+  const modal = $("undo-diff-modal");
+  modal.classList.remove("hidden");
+  $("undo-modal-sub").textContent = "Comparing live Windows settings against your saved backup...";
+  $("undo-modal-toolbar").classList.add("hidden");
+  $("undo-modal-warning").classList.add("hidden");
+  $("undo-modal-body").innerHTML = `<div class="muted small">Scanning current settings...</div>`;
+  $("undo-modal-foot-note").textContent = "";
+  $("btn-confirm-undo-modal").disabled = true;
 
   try {
-    const res = await invoke("undo_optimizations");
+    const rep = await invoke("get_undo_diff");
+    state.diffReport = rep;
+    state.modalSelectedKeys = new Set(
+      rep.items.filter((i) => i.selected_by_default).map((i) => i.key)
+    );
+    state.auditSelectedKeys = new Set(state.modalSelectedKeys);
+    renderUndoModalBody();
+    renderInlineDiff();
+  } catch (err) {
+    $("undo-modal-body").innerHTML = `<div class="muted small">Failed to compare settings: ${escapeHtml(err)}</div>`;
+  }
+}
+
+function closeUndoDiffModal() {
+  if (state.busy) return;
+  $("undo-diff-modal").classList.add("hidden");
+}
+
+// Execute Selective or Full Undo
+async function executeUndo(selectedKeys, triggerBtnId, closeModalAfter = false) {
+  if (!invoke || state.busy) return;
+  state.busy = true;
+  setBtnLoading(triggerBtnId, true, "Restoring...");
+  clearLog();
+  appendLog(
+    "info",
+    "Undo",
+    selectedKeys
+      ? `Restoring ${selectedKeys.length} selected setting(s) from laptop backup...`
+      : "Restoring Windows defaults..."
+  );
+
+  try {
+    const res = await invoke("undo_optimizations", { selectedKeys });
     res.steps.forEach((s) => appendLog(s.status, s.category, s.message));
     if (res.success) {
-      showToast("Original backup restored! Restart recommended.", "ok");
+      showToast("Selected backup settings restored! Restart recommended.", "ok");
       if (res.needs_reboot) $("reboot-banner").classList.remove("hidden");
+      if (closeModalAfter) $("undo-diff-modal").classList.add("hidden");
     } else {
       showToast(res.steps[0]?.message || "Run as Administrator to restore backup", "error");
     }
     await refreshTweakStatuses();
     await refreshBackupInfo();
+    await refreshInlineDiff();
   } catch (err) {
     appendLog("error", "Undo", String(err));
     showToast(`Restore failed: ${err}`, "error");
   } finally {
-    setBtnLoading(sourceBtnId, false);
+    setBtnLoading(triggerBtnId, false);
     state.busy = false;
+    updateAuditRestoreButton();
+    updateModalConfirmButton();
   }
 }
 
@@ -472,8 +746,64 @@ async function handleDeepAudit() {
 // Wire Events
 $("btn-apply-all").addEventListener("click", () => handleApplyAll("btn-apply-all"));
 $("btn-tweaks-apply-all").addEventListener("click", () => handleApplyAll("btn-tweaks-apply-all"));
-$("btn-undo-all").addEventListener("click", () => handleUndoAll("btn-undo-all"));
-$("btn-backup-undo-all").addEventListener("click", () => handleUndoAll("btn-backup-undo-all"));
+$("btn-undo-all").addEventListener("click", () => openUndoDiffModal("btn-undo-all"));
+$("btn-backup-undo-all").addEventListener("click", () => openUndoDiffModal("btn-backup-undo-all"));
+
+// Inline Audit Diff Events
+document.querySelectorAll("#audit-diff-filters .filter-pill").forEach((pill) => {
+  pill.addEventListener("click", () => {
+    document.querySelectorAll("#audit-diff-filters .filter-pill").forEach((p) => p.classList.remove("active"));
+    pill.classList.add("active");
+    state.auditDiffFilter = pill.dataset.diffFilter;
+    renderInlineDiff();
+  });
+});
+
+$("btn-refresh-diff").addEventListener("click", refreshInlineDiff);
+$("btn-audit-restore-selected").addEventListener("click", () => {
+  const keys = Array.from(state.auditSelectedKeys);
+  if (keys.length > 0) executeUndo(keys, "btn-audit-restore-selected", false);
+});
+
+// Undo Modal Events
+$("btn-close-undo-modal").addEventListener("click", closeUndoDiffModal);
+$("btn-cancel-undo-modal").addEventListener("click", closeUndoDiffModal);
+$("undo-diff-modal").addEventListener("click", (e) => {
+  if (e.target === $("undo-diff-modal")) closeUndoDiffModal();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !$("undo-diff-modal").classList.contains("hidden")) {
+    closeUndoDiffModal();
+  }
+});
+
+$("btn-modal-sel-voltopt").addEventListener("click", () => {
+  if (!state.diffReport) return;
+  state.modalSelectedKeys = new Set(
+    state.diffReport.items.filter((i) => i.status === "voltopt").map((i) => i.key)
+  );
+  renderUndoModalBody();
+});
+$("btn-modal-sel-all").addEventListener("click", () => {
+  if (!state.diffReport) return;
+  state.modalSelectedKeys = new Set(
+    state.diffReport.items.filter((i) => i.status !== "unchanged").map((i) => i.key)
+  );
+  renderUndoModalBody();
+});
+$("btn-modal-sel-none").addEventListener("click", () => {
+  state.modalSelectedKeys.clear();
+  renderUndoModalBody();
+});
+$("chk-modal-show-unchanged").addEventListener("change", (e) => {
+  state.modalShowUnchanged = e.target.checked;
+  renderUndoModalBody();
+});
+$("btn-confirm-undo-modal").addEventListener("click", () => {
+  if (!state.diffReport) return;
+  const keys = state.diffReport.has_backup ? Array.from(state.modalSelectedKeys) : null;
+  executeUndo(keys, "btn-confirm-undo-modal", true);
+});
 
 $("btn-refresh-all").addEventListener("click", async () => {
   setBtnLoading("btn-refresh-all", true, "Refreshing...");
@@ -491,6 +821,7 @@ $("btn-save-backup-now").addEventListener("click", async () => {
   try {
     await invoke("create_backup_now");
     await refreshBackupInfo();
+    await refreshInlineDiff();
     showToast("Fresh laptop settings backup saved!", "ok");
   } catch (err) {
     showToast(`Backup failed: ${err}`, "error");

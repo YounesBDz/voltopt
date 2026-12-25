@@ -251,9 +251,46 @@
             </ul>
             <button id="btn-backup-undo-all" class="btn btn-danger-outline" type="button">
               <span class="spinner hidden" aria-hidden="true"></span>
-              <span class="btn-label">Restore Original Backup (Undo All)</span>
+              <span class="btn-label">Review Diff &amp; Undo...</span>
             </button>
           </article>
+        </div>
+
+        <!-- Inline Backup Diff & Change Audit -->
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>Backup Diff &amp; Change Audit</h3>
+              <p id="audit-diff-subtitle" class="muted small">Compare live Windows settings against your saved snapshot to inspect what VoltOpt changed and spot external drift.</p>
+            </div>
+            <div class="inline-actions" style="flex-wrap: wrap;">
+              <button id="btn-refresh-diff" class="btn btn-outline btn-sm" type="button">
+                <span class="spinner hidden" aria-hidden="true"></span>
+                <span class="btn-label">Refresh Diff</span>
+              </button>
+              <button id="btn-audit-restore-selected" class="btn btn-danger-outline btn-sm" type="button" disabled>
+                <span class="spinner hidden" aria-hidden="true"></span>
+                <span class="btn-label">Restore Selected (0)</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="diff-toolbar">
+            <div class="filter-pills" id="audit-diff-filters" role="tablist" aria-label="Filter diff items">
+              <button class="filter-pill active" data-diff-filter="changed" type="button">Changed Only</button>
+              <button class="filter-pill" data-diff-filter="voltopt" type="button">VoltOpt Only</button>
+              <button class="filter-pill" data-diff-filter="external" type="button">External Drift</button>
+              <button class="filter-pill" data-diff-filter="all" type="button">All Settings</button>
+            </div>
+            <div class="diff-stats" id="audit-diff-stats">
+              <span class="badge">Click Refresh Diff to inspect</span>
+            </div>
+          </div>
+
+          <div id="audit-diff-warning" class="diff-warning hidden"></div>
+          <div id="audit-diff-list" class="diff-list">
+            <div class="muted small">Open this tab or click "Refresh Diff" to compare current Windows settings against your backup snapshot.</div>
+          </div>
         </div>
       </section>
 
@@ -299,6 +336,49 @@
         </div>
       </section>
     </main>
+  </div>
+
+  <!-- Pre-Undo Diff Confirmation Modal -->
+  <div id="undo-diff-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="undo-modal-title">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <div>
+          <h3 id="undo-modal-title">Review Changes Before Undo</h3>
+          <p id="undo-modal-sub" class="muted small">Comparing live Windows settings against your saved backup...</p>
+        </div>
+        <button id="btn-close-undo-modal" class="icon-close-btn" type="button" aria-label="Close">&times;</button>
+      </div>
+
+      <div id="undo-modal-toolbar" class="modal-toolbar hidden">
+        <div class="diff-stats" id="undo-modal-stats"></div>
+        <div class="inline-actions" style="flex-wrap: wrap;">
+          <button id="btn-modal-sel-voltopt" class="btn btn-outline btn-xs" type="button">VoltOpt Only</button>
+          <button id="btn-modal-sel-all" class="btn btn-outline btn-xs" type="button">All Changed</button>
+          <button id="btn-modal-sel-none" class="btn btn-outline btn-xs" type="button">None</button>
+          <label class="toggle-chip small-chip">
+            <input type="checkbox" id="chk-modal-show-unchanged" />
+            <span>Show unchanged</span>
+          </label>
+        </div>
+      </div>
+
+      <div id="undo-modal-warning" class="diff-warning hidden"></div>
+
+      <div id="undo-modal-body" class="modal-body">
+        <div class="muted small">Scanning current settings...</div>
+      </div>
+
+      <div class="modal-foot">
+        <span id="undo-modal-foot-note" class="muted small"></span>
+        <div class="inline-actions">
+          <button id="btn-cancel-undo-modal" class="btn btn-outline btn-sm" type="button">Cancel</button>
+          <button id="btn-confirm-undo-modal" class="btn btn-danger-solid btn-sm" type="button" disabled>
+            <span class="spinner hidden" aria-hidden="true"></span>
+            <span class="btn-label">Restore Selected (0)</span>
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Toast Container -->
