@@ -137,7 +137,7 @@ fn relaunch_as_admin(app: tauri::AppHandle) -> Result<(), String> {
 }
 
 fn main() {
-    let mut sys = System::new_all();
+    let mut sys = System::new_all().expect("failed to initialize system monitor");
     sys.refresh_all();
     let admin = is_elevated();
     let profile = detect_laptop_profile();
