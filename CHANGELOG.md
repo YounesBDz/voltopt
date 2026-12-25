@@ -2,6 +2,15 @@
 
 All notable changes to **VoltOpt** are documented here.
 
+## [v3.0.0] — Complete 20-Page Premium Windows PC & Gaming Suite
+
+- **Dark & Light Fluent Design UI** with grouped 20-page sidebar navigation and original SVG visual assets in `ui/assets/` (logo, CPU/GPU/RAM/SSD/Network emblems, empty-state art).
+- **Dashboard & Live Monitor:** Live CPU, GPU, RAM, Disk, Network RX/TX throughput, Temperature sensors, Uptime, Windows version, and 60-second Canvas charts.
+- **Gaming Center:** Steam & Epic Games library detection, per-game profiles (`Balanced`, `Competitive`, `Quality`), and reversible **Gaming Mode** that restores temporary session changes on exit.
+- **RAM Booster & Process Manager:** Total/Used/Available/Cached RAM breakdown, before/after comparison snapshot, and safe user-controlled app closing (protects critical Windows processes and preserves memory compression).
+- **Real System Benchmarks:** Genuine CPU compute, 256 MiB memory copy bandwidth, and 32 MiB sequential disk write/read benchmarks with baseline comparison and persistent history (no fabricated FPS).
+- **Hardware & System Centers:** Dedicated CPU, GPU, Thermal, Network, Storage Analyzer, Startup Manager, PC Cleaner, Windows Tools, Signed Driver Inventory, Laptop Optimization (all 15 reversible switches), Security Center (Defender + Firewall + Secure Boot), Restore Center (Per-Laptop Backup + Diff-Before-Undo + Windows System Restore Points), Reports & History, and Settings.
+
 ## [v2.1.4] — Diff-Before-Undo, External Drift Detection & Selective Restore
 
 - **Pre-Undo Diff Confirmation Modal:** Clicking **Undo All** now opens a live `Current vs Backup` diff review instead of blindly overwriting settings.

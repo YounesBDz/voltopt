@@ -1,6 +1,6 @@
 [package]
 name = "voltopt"
-version = "2.1.4"
+version = "3.0.0"
 description = "VoltOpt — Universal Offline Laptop Gaming Optimizer & Hardware Auditor by YounesBDz"
 authors = ["YounesBDz <https://github.com/YounesBDz>"]
 repository = "https://github.com/YounesBDz/voltopt"

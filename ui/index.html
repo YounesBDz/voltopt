@@ -1,54 +1,59 @@
 <!DOCTYPE html>
 <!--
-  VoltOpt — Universal Offline Laptop Gaming Optimizer
+  VoltOpt v3.0 — Premium Windows PC & Gaming Optimizer
   Author: YounesBDz (https://github.com/YounesBDz)
   Repository: https://github.com/YounesBDz/voltopt
   License: MIT
 -->
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VoltOpt — Universal Laptop Gaming Optimizer</title>
+  <title>VoltOpt v3.0 — Premium Windows PC &amp; Gaming Optimizer</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div class="app-shell">
-    <!-- Sidebar -->
+    <!-- Grouped 20-Page Sidebar -->
     <aside class="sidebar" aria-label="Primary Navigation">
       <div class="brand">
-        <div class="brand-icon flash-glow" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
-            <path d="M13.2 2L4 13.5h6.6L9.4 22 20 10.2h-6.8L13.2 2z"/>
-          </svg>
-        </div>
+        <img src="assets/logo.svg" width="38" height="38" alt="VoltOpt Logo" class="brand-logo" />
         <div class="brand-text">
           <div class="brand-title">VoltOpt</div>
-          <div class="brand-sub">Offline · Any Laptop</div>
+          <div class="brand-sub">v3.0 · Offline Suite</div>
         </div>
       </div>
 
       <nav class="nav-list">
-        <button class="nav-btn active" data-view="dashboard" type="button" title="Dashboard">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
-          <span>Dashboard</span>
-        </button>
-        <button class="nav-btn" data-view="tweaks" type="button" title="Manual Settings ON/OFF">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="1" y="5" width="22" height="14" rx="7"/><circle cx="16" cy="12" r="3"/></svg>
-          <span>Manual Tweaks</span>
-        </button>
-        <button class="nav-btn" data-view="backup" type="button" title="Backup & Undo">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
-          <span>Backup &amp; Undo</span>
-        </button>
-        <button class="nav-btn" data-view="audit" type="button" title="Full Laptop Audit">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-          <span>Full Audit</span>
-        </button>
-        <button class="nav-btn" data-view="guide" type="button" title="Custom Gaming Guide">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-          <span>Gaming Guide</span>
-        </button>
+        <div class="nav-group">OVERVIEW</div>
+        <button class="nav-btn active" data-view="dashboard" type="button">1. Dashboard</button>
+        <button class="nav-btn" data-view="monitor" type="button">2. Live Monitor</button>
+
+        <div class="nav-group">GAMING &amp; PERFORMANCE</div>
+        <button class="nav-btn" data-view="gaming" type="button">3. Gaming Center</button>
+        <button class="nav-btn" data-view="ram" type="button">4. RAM Booster</button>
+        <button class="nav-btn" data-view="bench" type="button">5. FPS &amp; Benchmark</button>
+
+        <div class="nav-group">HARDWARE CENTERS</div>
+        <button class="nav-btn" data-view="cpu" type="button">6. CPU Center</button>
+        <button class="nav-btn" data-view="gpu" type="button">7. GPU Center</button>
+        <button class="nav-btn" data-view="thermal" type="button">8. Thermal Center</button>
+        <button class="nav-btn" data-view="network" type="button">9. Network Optimizer</button>
+        <button class="nav-btn" data-view="storage" type="button">10. Storage Manager</button>
+
+        <div class="nav-group">SYSTEM &amp; CLEANUP</div>
+        <button class="nav-btn" data-view="startup" type="button">11. Startup Manager</button>
+        <button class="nav-btn" data-view="processes" type="button">12. Process Manager</button>
+        <button class="nav-btn" data-view="cleaner" type="button">13. PC Cleaner</button>
+        <button class="nav-btn" data-view="tools" type="button">14. Windows Tools</button>
+        <button class="nav-btn" data-view="drivers" type="button">15. Driver Information</button>
+        <button class="nav-btn" data-view="laptop" type="button">16. Laptop Optimization</button>
+
+        <div class="nav-group">PROTECTION &amp; RESTORE</div>
+        <button class="nav-btn" data-view="security" type="button">17. Security Center</button>
+        <button class="nav-btn" data-view="restore" type="button">18. Restore Center</button>
+        <button class="nav-btn" data-view="reports" type="button">19. Reports &amp; History</button>
+        <button class="nav-btn" data-view="settings" type="button">20. Settings</button>
       </nav>
 
       <div class="sidebar-footer">
@@ -57,17 +62,10 @@
           <span class="dot"></span>
           <span id="admin-pill-text">Checking...</span>
         </div>
-        <button id="btn-relaunch-admin" class="btn btn-outline btn-sm hidden" type="button">
-          <span class="btn-label">Relaunch as Admin</span>
-        </button>
-        <button id="btn-open-github" class="github-link-btn" type="button" title="Open https://github.com/YounesBDz/voltopt">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
-            <path fill-rule="evenodd" d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
-          </svg>
-          <span class="gh-meta">
-            <strong>YounesBDz/voltopt</strong>
-            <small>v2.1.4 · MIT License</small>
-          </span>
+        <button id="btn-relaunch-admin" class="btn btn-outline btn-xs hidden" type="button">Relaunch as Admin</button>
+        <button id="btn-open-github" class="github-link-btn" type="button" title="https://github.com/YounesBDz/voltopt">
+          <strong>YounesBDz/voltopt</strong>
+          <small>v3.0.0 · MIT</small>
         </button>
       </div>
     </aside>
@@ -76,114 +74,320 @@
     <main class="main-content">
       <header class="topbar">
         <div class="topbar-title-wrap">
-          <h1 id="page-title" class="page-title">VoltOpt Live Dashboard</h1>
-          <p id="page-subtitle" class="page-subtitle">Detecting laptop hardware (Intel / AMD / NVIDIA)...</p>
+          <h1 id="page-title" class="page-title">Dashboard</h1>
+          <p id="page-subtitle" class="page-subtitle">Detecting Windows hardware...</p>
         </div>
         <div class="topbar-actions">
           <span class="live-dot" title="Live telemetry active"></span>
           <span id="live-clock" class="mono muted">--:--:--</span>
-          <button id="btn-refresh-all" class="btn btn-outline btn-sm" type="button">
-            <span class="spinner hidden" aria-hidden="true"></span>
-            <span class="btn-label">Refresh</span>
-          </button>
+          <button id="btn-theme-toggle" class="btn btn-outline btn-sm" type="button">Light Mode</button>
+          <button id="btn-refresh-all" class="btn btn-outline btn-sm" type="button">Refresh</button>
         </div>
       </header>
 
-      <!-- VIEW 1: DASHBOARD -->
+      <!-- 1. DASHBOARD -->
       <section id="view-dashboard" class="view active">
         <div class="hero-card">
           <div class="score-block">
             <div class="score-ring" id="score-ring">
               <span id="gaming-score" class="score-num">--</span>
-              <span class="score-label">SCORE</span>
+              <span class="score-label">READY</span>
             </div>
             <div>
-              <h2 class="hero-heading">Laptop Gaming Readiness</h2>
-              <p id="score-summary" class="muted">Scanning system configuration...</p>
-              <div class="hero-toggles">
-                <label class="toggle-chip" title="Lowers CPU/SSD heat on thin laptops (EPP=20 + Efficient Boost)">
-                  <input type="checkbox" id="opt-cool-mode" />
-                  <span>Cool Mode (Lower Temps)</span>
-                </label>
-                <label class="toggle-chip danger-chip" title="Boosts CPU/1% lows by +5-12%, pauses WSL2/Hyper-V VMs until Undo">
-                  <input type="checkbox" id="opt-disable-vbs" />
-                  <span>Disable VBS (+FPS, pauses VMs)</span>
-                </label>
+              <h2 class="hero-heading">PC Health &amp; Gaming Readiness</h2>
+              <p id="score-summary" class="muted">Scanning hardware &amp; configuration...</p>
+              <div class="hero-meta-row mono small muted">
+                <span id="dash-uptime">Uptime: --</span> · <span id="dash-os">OS: --</span>
               </div>
             </div>
           </div>
           <div class="hero-actions">
-            <button id="btn-apply-all" class="btn btn-flash" type="button">
-              <span class="spinner hidden" aria-hidden="true"></span>
-              <svg class="btn-icon" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M13.2 2L4 13.5h6.6L9.4 22 20 10.2h-6.8L13.2 2z"/></svg>
-              <span class="btn-label">Apply Best Gaming</span>
-            </button>
-            <button id="btn-undo-all" class="btn btn-danger-outline" type="button">
-              <span class="spinner hidden" aria-hidden="true"></span>
-              <span class="btn-label">Undo All (Restore)</span>
-            </button>
+            <button id="btn-apply-all" class="btn btn-flash" type="button"><span class="spinner hidden"></span><span class="btn-label">Apply Best Gaming</span></button>
+            <button id="btn-undo-all" class="btn btn-danger-outline" type="button"><span class="spinner hidden"></span><span class="btn-label">Review Diff &amp; Undo</span></button>
           </div>
         </div>
 
-        <div class="grid-4">
+        <div class="grid-5">
           <article class="metric-card">
-            <div class="metric-head">
-              <span class="metric-label">CPU Load</span>
-              <span id="cpu-cores" class="badge">--T</span>
-            </div>
+            <div class="metric-head"><img src="assets/cpu.svg" width="22" height="22" alt="" /><span class="metric-label">CPU</span><span id="cpu-cores" class="badge">--</span></div>
             <div id="cpu-usage" class="metric-value mono">--%</div>
             <div class="bar-track"><div id="cpu-bar" class="bar-fill"></div></div>
-            <div id="cpu-name" class="metric-foot truncate">Detecting processor...</div>
+            <div id="cpu-name" class="metric-foot truncate">--</div>
           </article>
-
           <article class="metric-card">
-            <div class="metric-head">
-              <span id="gpu-card-label" class="metric-label">Primary GPU</span>
-              <span id="gpu-pstate" class="badge">--</span>
-            </div>
+            <div class="metric-head"><img src="assets/gpu.svg" width="22" height="22" alt="" /><span id="gpu-card-label" class="metric-label">GPU</span><span id="gpu-pstate" class="badge">--</span></div>
             <div id="gpu-temp" class="metric-value mono">--</div>
             <div class="bar-track"><div id="gpu-vram-bar" class="bar-fill accent"></div></div>
-            <div id="gpu-detail" class="metric-foot truncate">Detecting graphics...</div>
+            <div id="gpu-detail" class="metric-foot truncate">--</div>
           </article>
-
           <article class="metric-card">
-            <div class="metric-head">
-              <span class="metric-label">Memory (RAM)</span>
-              <span id="proc-count" class="badge">-- procs</span>
-            </div>
+            <div class="metric-head"><img src="assets/ram.svg" width="22" height="22" alt="" /><span class="metric-label">RAM</span><span id="proc-count" class="badge">--</span></div>
             <div id="ram-usage" class="metric-value mono">-- GB</div>
-            <div class="bar-track"><div id="ram-bar" class="bar-fill"></div></div>
-            <div id="ram-detail" class="metric-foot">Calculating memory...</div>
+            <div class="bar-track"><div id="ram-bar" class="bar-fill emerald"></div></div>
+            <div id="ram-detail" class="metric-foot">--</div>
           </article>
-
           <article class="metric-card">
-            <div class="metric-head">
-              <span id="net-card-label" class="metric-label">Network</span>
-              <button id="btn-ping" class="link-btn" type="button">
-                <span class="spinner spinner-xs hidden" aria-hidden="true"></span>
-                <span class="btn-label">Ping Test</span>
-              </button>
-            </div>
-            <div id="ping-avg" class="metric-value mono">-- ms</div>
-            <div id="ping-detail" class="metric-foot">Click Ping Test to measure router &amp; DNS jitter</div>
+            <div class="metric-head"><img src="assets/ssd.svg" width="22" height="22" alt="" /><span class="metric-label">System Disk</span><span id="disk-pct" class="badge">--%</span></div>
+            <div id="disk-free" class="metric-value mono">-- GB</div>
+            <div class="bar-track"><div id="disk-bar" class="bar-fill warn"></div></div>
+            <div id="disk-detail" class="metric-foot">--</div>
           </article>
+          <article class="metric-card">
+            <div class="metric-head"><img src="assets/network.svg" width="22" height="22" alt="" /><span class="metric-label">Network</span><span class="badge">Live</span></div>
+            <div id="net-live" class="metric-value mono">-- KB/s</div>
+            <div id="net-detail" class="metric-foot mono">Down -- · Up --</div>
+          </article>
+        </div>
+
+        <div class="grid-2">
+          <article class="panel">
+            <div class="panel-head"><h3>Live CPU &amp; RAM Telemetry</h3><button class="link-btn" data-jump="monitor" type="button">Full Live Monitor &rarr;</button></div>
+            <canvas id="dash-chart" class="chart-canvas" width="520" height="145"></canvas>
+            <div class="chart-legend"><span><i class="sw violet"></i>CPU %</span><span><i class="sw emerald"></i>RAM %</span></div>
+          </article>
+          <article class="panel">
+            <div class="panel-head"><h3>Recent Activity</h3><span id="reboot-banner" class="badge warn hidden">Restart recommended</span></div>
+            <div id="action-log" class="log-box"><div class="log-line muted">VoltOpt v3.0 ready. Original settings are backed up automatically before changes.</div></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- 2. LIVE MONITOR -->
+      <section id="view-monitor" class="view">
+        <div class="grid-2">
+          <article class="panel">
+            <div class="panel-head"><h3>CPU &amp; Memory Real-Time Graph</h3><span class="badge">Live 60s</span></div>
+            <canvas id="mon-cpu-ram" class="chart-canvas" width="540" height="180"></canvas>
+          </article>
+          <article class="panel">
+            <div class="panel-head"><h3>Network Throughput (KB/s)</h3><span id="mon-net-badge" class="badge mono">--</span></div>
+            <canvas id="mon-net" class="chart-canvas" width="540" height="180"></canvas>
+          </article>
+        </div>
+        <div class="grid-3">
+          <article class="panel"><h3>GPU &amp; VRAM Telemetry</h3><div id="mon-gpu-box" class="stack-list" style="margin-top:8px;"></div></article>
+          <article class="panel"><h3>Temperature Sensors</h3><div id="mon-temp-box" class="stack-list" style="margin-top:8px;"></div></article>
+          <article class="panel"><h3>Storage Volumes</h3><div id="mon-disk-box" class="stack-list" style="margin-top:8px;"></div></article>
+        </div>
+      </section>
+
+      <!-- 3. GAMING CENTER -->
+      <section id="view-gaming" class="view">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>Gaming Mode &amp; Session Profiles</h3>
+              <p class="muted small">Activates Windows Game Mode &amp; AC responsiveness for your session, and restores temporary changes when you click End Gaming Mode. No guaranteed FPS claims.</p>
+            </div>
+            <div class="inline-actions">
+              <select id="gm-profile" class="input-box"><option value="Balanced">Balanced Profile</option><option value="Competitive">Competitive Profile (EPP 0)</option><option value="Quality">Quality Profile (EPP 15)</option></select>
+              <button id="btn-gm-start" class="btn btn-flash btn-sm" type="button">Activate Gaming Mode</button>
+              <button id="btn-gm-stop" class="btn btn-danger-outline btn-sm hidden" type="button">End &amp; Restore</button>
+            </div>
+          </div>
+          <div id="gm-status-box" class="row-item"><span class="muted">Gaming Mode is currently inactive.</span></div>
         </div>
 
         <div class="panel">
           <div class="panel-head">
-            <h3>Activity Log</h3>
-            <span id="reboot-banner" class="badge warn hidden">Restart recommended to apply all changes</span>
+            <h3>Detected Game Library (Steam &amp; Epic Games)</h3>
+            <button id="btn-games-refresh" class="btn btn-outline btn-sm" type="button">Rescan Library</button>
           </div>
-          <div id="action-log" class="log-box">
-            <div class="log-line muted">VoltOpt ready. Flip any switch in "Manual Tweaks" or click "Apply Best Gaming" — original settings are automatically backed up first.</div>
+          <div id="games-library" class="stack-list"></div>
+        </div>
+      </section>
+
+      <!-- 4. RAM BOOSTER -->
+      <section id="view-ram" class="view">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>Safe Memory Manager</h3>
+              <p class="muted small">Monitors real memory pressure &amp; lets you close heavy user apps cleanly. Never claims to add physical RAM, never disables memory compression, and never kills critical OS processes.</p>
+            </div>
+            <div class="inline-actions">
+              <button id="btn-ram-snap" class="btn btn-outline btn-sm" type="button">Record Before Snapshot</button>
+              <button id="btn-ram-refresh" class="btn btn-primary btn-sm" type="button">Refresh Memory</button>
+            </div>
+          </div>
+          <div class="grid-4" id="ram-cards"></div>
+          <div id="ram-compare" class="muted small mono" style="margin-top:10px;"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>Top Memory-Consuming Processes</h3></div>
+          <div id="ram-proc-table" class="table-wrap"></div>
+        </div>
+      </section>
+
+      <!-- 5. FPS & BENCHMARK -->
+      <section id="view-bench" class="view">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>Real System Benchmark &amp; Baseline Comparison</h3>
+              <p class="muted small">Measures real CPU compute, 256 MiB memory copy bandwidth, and 32 MiB sequential disk write/read. Note: Live in-game FPS requires an external hook (PresentMon/RTSS); VoltOpt never fabricates FPS numbers.</p>
+            </div>
+            <div class="inline-actions">
+              <input id="bench-label" class="input-box" placeholder="Run label (optional)" />
+              <button id="btn-bench-base" class="btn btn-outline btn-sm" type="button"><span class="spinner hidden"></span><span class="btn-label">Run Baseline</span></button>
+              <button id="btn-bench-run" class="btn btn-flash btn-sm" type="button"><span class="spinner hidden"></span><span class="btn-label">Run Benchmark</span></button>
+            </div>
+          </div>
+          <div id="bench-delta" class="row-item muted small">Run a baseline first, optimize, then run a comparison benchmark.</div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>Benchmark History</h3></div>
+          <div id="bench-history" class="table-wrap"></div>
+        </div>
+      </section>
+
+      <!-- 6. CPU CENTER -->
+      <section id="view-cpu" class="view">
+        <div class="panel">
+          <div class="panel-head"><h3>Processor Profile &amp; Power Controls</h3></div>
+          <div id="cpu-profile-box" class="stack-list" style="margin-bottom:12px;"></div>
+          <div id="cpu-tweaks-list" class="tweaks-grid"></div>
+        </div>
+      </section>
+
+      <!-- 7. GPU CENTER -->
+      <section id="view-gpu" class="view">
+        <div class="panel">
+          <div class="panel-head"><h3>Graphics Hardware &amp; Gaming Pipeline</h3><button class="btn btn-outline btn-xs win-tool" data-tool="graphics" type="button">Windows Graphics Settings</button></div>
+          <div id="gpu-profile-box" class="stack-list" style="margin-bottom:12px;"></div>
+          <div id="gpu-tweaks-list" class="tweaks-grid"></div>
+        </div>
+        <div id="dynamic-guide-grid" class="grid-2"></div>
+      </section>
+
+      <!-- 8. THERMAL CENTER -->
+      <section id="view-thermal" class="view">
+        <div class="grid-2">
+          <article class="panel">
+            <div class="panel-head"><h3>Live Thermal &amp; Battery Overview</h3></div>
+            <div id="thermal-stats" class="stack-list"></div>
+          </article>
+          <article class="panel">
+            <div class="panel-head"><h3>Thin-Laptop Cooling Control</h3></div>
+            <p class="muted small" style="margin-bottom:12px;">Cool Mode sets AC EPP = 20 and Efficient Aggressive Boost to drop CPU &amp; NVMe temperatures without disabling Turbo Boost.</p>
+            <div id="thermal-tweaks-list" class="stack-list"></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- 9. NETWORK OPTIMIZER -->
+      <section id="view-network" class="view">
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Network Latency &amp; Jitter Diagnostics</h3>
+            <div class="inline-actions">
+              <button id="btn-ping" class="btn btn-flash btn-sm" type="button"><span class="spinner hidden"></span><span class="btn-label">Run Ping &amp; Jitter Test</span></button>
+              <button class="btn btn-outline btn-sm win-tool" data-tool="flush_dns" type="button">Flush DNS Cache</button>
+            </div>
+          </div>
+          <div id="net-ping-grid" class="grid-3"><div class="muted small">Click Run Ping &amp; Jitter Test to measure Router Gateway, 1.1.1.1, and 8.8.8.8.</div></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>Low-Latency Network Tweak</h3></div>
+          <div id="net-tweaks-list" class="tweaks-grid"></div>
+        </div>
+      </section>
+
+      <!-- 10. STORAGE MANAGER -->
+      <section id="view-storage" class="view">
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Interactive Disk Space Analyzer</h3>
+            <div class="inline-actions">
+              <button class="btn btn-outline btn-xs win-tool" data-tool="storage_sense" type="button">Windows Storage Sense</button>
+              <button class="btn btn-outline btn-xs win-tool" data-tool="cleanmgr" type="button">Disk Cleanup</button>
+            </div>
+          </div>
+          <div class="disk-bar-row" style="margin-bottom:10px;">
+            <button id="btn-st-up" class="btn btn-outline btn-sm" type="button" disabled>&uarr; Up</button>
+            <input id="st-path" class="input-box flex-1 mono" value="C:\Users" />
+            <button id="btn-st-scan" class="btn btn-flash btn-sm" type="button"><span class="spinner hidden"></span><span class="btn-label">Analyze Folder</span></button>
+          </div>
+          <div id="st-summary" class="muted small mono" style="margin-bottom:8px;">Click Analyze Folder to inspect recursive sizes (skips symlinks).</div>
+          <div id="st-results" class="stack-list"></div>
+        </div>
+      </section>
+
+      <!-- 11. STARTUP MANAGER -->
+      <section id="view-startup" class="view">
+        <div class="panel">
+          <div class="panel-head">
+            <div><h3>Reversible Startup Manager</h3><p class="muted small">Disabling renames registry entries with voltopt-disabled: so you can re-enable anytime.</p></div>
+            <button id="btn-startup-refresh" class="btn btn-outline btn-sm" type="button">Refresh</button>
+          </div>
+          <div id="startup-list" class="stack-list"></div>
+        </div>
+      </section>
+
+      <!-- 12. PROCESS MANAGER -->
+      <section id="view-processes" class="view">
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Running Processes</h3>
+            <div class="inline-actions">
+              <input id="proc-search" class="input-box" type="search" placeholder="Search process or PID..." />
+              <button id="btn-proc-refresh" class="btn btn-outline btn-sm" type="button">Refresh</button>
+            </div>
+          </div>
+          <div id="all-proc-table" class="table-wrap"></div>
+        </div>
+      </section>
+
+      <!-- 13. PC CLEANER -->
+      <section id="view-cleaner" class="view">
+        <div class="panel">
+          <div class="panel-head">
+            <div><h3>Safe Temp &amp; Cache Cleaner (Dry-Run Preview)</h3><p class="muted small">Previews every category before deleting. Skips symlinks and active locked files safely.</p></div>
+            <div class="inline-actions">
+              <button id="btn-clean-scan" class="btn btn-outline btn-sm" type="button"><span class="spinner hidden"></span><span class="btn-label">Scan Junk</span></button>
+              <button id="btn-clean-run" class="btn btn-flash btn-sm" type="button" disabled><span class="spinner hidden"></span><span class="btn-label">Clean Selected</span></button>
+            </div>
+          </div>
+          <div id="clean-cats" class="cat-grid"><div class="muted small">Click Scan Junk to inspect temporary files and browser caches.</div></div>
+        </div>
+      </section>
+
+      <!-- 14. WINDOWS TOOLS -->
+      <section id="view-tools" class="view">
+        <div class="panel">
+          <div class="panel-head"><h3>Quick Windows Utilities</h3></div>
+          <div class="tool-grid">
+            <button class="tool-tile win-tool" data-tool="taskmgr" type="button"><strong>Task Manager</strong><span>taskmgr.exe</span></button>
+            <button class="tool-tile win-tool" data-tool="resmon" type="button"><strong>Resource Monitor</strong><span>resmon.exe</span></button>
+            <button class="tool-tile win-tool" data-tool="cleanmgr" type="button"><strong>Disk Cleanup</strong><span>cleanmgr.exe</span></button>
+            <button class="tool-tile win-tool" data-tool="services" type="button"><strong>Services</strong><span>services.msc</span></button>
+            <button class="tool-tile win-tool" data-tool="eventvwr" type="button"><strong>Event Viewer</strong><span>eventvwr.msc</span></button>
+            <button class="tool-tile win-tool" data-tool="devmgmt" type="button"><strong>Device Manager</strong><span>devmgmt.msc</span></button>
+            <button class="tool-tile win-tool" data-tool="powercfg" type="button"><strong>Power Options</strong><span>powercfg.cpl</span></button>
+            <button class="tool-tile win-tool" data-tool="display" type="button"><strong>Display Settings</strong><span>Refresh Rate &amp; HDR</span></button>
+            <button class="tool-tile win-tool" data-tool="graphics" type="button"><strong>Graphics Settings</strong><span>Per-App GPU</span></button>
+            <button class="tool-tile win-tool" data-tool="game_mode" type="button"><strong>Game Mode</strong><span>Windows Gaming</span></button>
+            <button class="tool-tile win-tool" data-tool="windows_update" type="button"><strong>Windows Update</strong><span>System Updates</span></button>
+            <button class="tool-tile win-tool" data-tool="control" type="button"><strong>Control Panel</strong><span>Classic Settings</span></button>
           </div>
         </div>
       </section>
 
-      <!-- VIEW 2: MANUAL TWEAKS (ALL 15 INDIVIDUAL ON/OFF SWITCHES + DESCRIPTIONS) -->
-      <section id="view-tweaks" class="view">
+      <!-- 15. DRIVER INFORMATION -->
+      <section id="view-drivers" class="view">
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Installed Signed Drivers (Display, Network, Audio, Storage, USB)</h3>
+            <button id="btn-drv-refresh" class="btn btn-outline btn-sm" type="button"><span class="spinner hidden"></span><span class="btn-label">Scan Drivers</span></button>
+          </div>
+          <div id="drivers-table" class="table-wrap"><div class="muted small" style="padding:12px;">Click Scan Drivers to read real signed driver versions from Windows.</div></div>
+        </div>
+      </section>
+
+      <!-- 16. LAPTOP OPTIMIZATION (ALL 15 MANUAL SWITCHES) -->
+      <section id="view-laptop" class="view">
         <div class="panel tweaks-toolbar">
-          <div class="filter-pills" role="tablist" aria-label="Filter settings by category">
+          <div class="filter-pills" id="tweak-cat-pills">
             <button class="filter-pill active" data-cat="All" type="button">All (15)</button>
             <button class="filter-pill" data-cat="CPU & Power" type="button">CPU &amp; Power</button>
             <button class="filter-pill" data-cat="GPU & Gaming" type="button">GPU &amp; Gaming</button>
@@ -194,144 +398,109 @@
           </div>
           <div class="inline-actions">
             <span id="tweak-count-badge" class="badge">-- / -- optimal</span>
-            <button id="btn-tweaks-apply-all" class="btn btn-flash btn-sm" type="button">
-              <span class="spinner hidden" aria-hidden="true"></span>
-              <span class="btn-label">Enable All Core</span>
-            </button>
+            <button id="btn-tweaks-apply-all" class="btn btn-flash btn-sm" type="button"><span class="spinner hidden"></span><span class="btn-label">Enable All Core</span></button>
           </div>
         </div>
-
-        <div id="manual-tweaks-list" class="tweaks-grid">
-          <div class="panel muted">Loading all 15 manual settings...</div>
-        </div>
+        <div id="manual-tweaks-list" class="tweaks-grid"></div>
       </section>
 
-      <!-- VIEW 3: BACKUP & UNDO CENTER -->
-      <section id="view-backup" class="view">
+      <!-- 17. SECURITY CENTER -->
+      <section id="view-security" class="view">
         <div class="grid-2">
-          <article class="panel backup-card">
-            <div class="panel-head">
-              <h3>Per-Laptop Settings Backup</h3>
-              <span id="backup-status-badge" class="badge">Checking...</span>
+          <article class="panel">
+            <div class="panel-head"><h3>Microsoft Defender &amp; Protection</h3><button id="btn-sec-refresh" class="btn btn-outline btn-xs" type="button">Refresh</button></div>
+            <div id="sec-info" class="stack-list" style="margin-bottom:12px;"></div>
+            <div class="inline-actions">
+              <button id="btn-def-quick" class="btn btn-primary btn-sm" type="button"><span class="spinner hidden"></span><span class="btn-label">Quick Virus Scan</span></button>
+              <button id="btn-def-update" class="btn btn-outline btn-sm" type="button"><span class="spinner hidden"></span><span class="btn-label">Update Definitions</span></button>
+              <button class="btn btn-outline btn-sm win-tool" data-tool="windows_security" type="button">Windows Security</button>
             </div>
-            <p class="muted small" style="margin-bottom: 14px;">
-              VoltOpt automatically captures your laptop's exact power plan, registry, pagefile, network adapter DNS/RSC, service states, and hypervisor state before making changes. You can also save or export a snapshot manually anytime.
-            </p>
-            <div class="backup-meta" id="backup-details">
-              <div><span class="muted">Laptop:</span> <strong id="bk-model">--</strong></div>
-              <div><span class="muted">Captured:</span> <strong id="bk-date">Not yet saved</strong></div>
-              <div><span class="muted">Scope:</span> <strong id="bk-counts">--</strong></div>
-              <div><span class="muted">Location:</span> <code id="bk-path" class="mono small">--</code></div>
-            </div>
-            <div class="inline-actions" style="margin-top: 16px; flex-wrap: wrap;">
-              <button id="btn-save-backup-now" class="btn btn-primary btn-sm" type="button">
-                <span class="spinner hidden" aria-hidden="true"></span>
-                <span class="btn-label">Save Backup Now</span>
-              </button>
-              <button id="btn-export-backup" class="btn btn-outline btn-sm" type="button">
-                <span class="spinner hidden" aria-hidden="true"></span>
-                <span class="btn-label">Export Backup .JSON</span>
-              </button>
-            </div>
-            <div id="backup-export-note" class="muted small mono" style="margin-top: 10px;"></div>
           </article>
-
-          <article class="panel backup-card danger-border">
-            <div class="panel-head">
-              <h3>1-Click Full Undo (Restore Backup)</h3>
-              <span class="badge high">Safe Rollback</span>
-            </div>
-            <p class="muted small" style="margin-bottom: 14px;">
-              Reverts every optimization back to this laptop's exact saved snapshot—including AC power plan values, GPU preferences, Game DVR, Pagefile, MMAgent flags, Wi-Fi/Ethernet DNS &amp; RSC, telemetry services, and VBS/Hypervisor (`auto`).
-            </p>
-            <ul class="guide-list" style="margin-bottom: 16px;">
-              <li>If a backup snapshot exists, restores <strong>this exact laptop's</strong> captured values.</li>
-              <li>If no backup exists, safely restores clean Windows 11 defaults.</li>
-              <li>Restart your laptop after Undo so kernel, pagefile &amp; network changes take full effect.</li>
-            </ul>
-            <button id="btn-backup-undo-all" class="btn btn-danger-outline" type="button">
-              <span class="spinner hidden" aria-hidden="true"></span>
-              <span class="btn-label">Review Diff &amp; Undo...</span>
-            </button>
+          <article class="panel">
+            <div class="panel-head"><h3>Firewall, Secure Boot &amp; Updates</h3></div>
+            <div id="sec-fw" class="stack-list"></div>
           </article>
-        </div>
-
-        <!-- Inline Backup Diff & Change Audit -->
-        <div class="panel">
-          <div class="panel-head">
-            <div>
-              <h3>Backup Diff &amp; Change Audit</h3>
-              <p id="audit-diff-subtitle" class="muted small">Compare live Windows settings against your saved snapshot to inspect what VoltOpt changed and spot external drift.</p>
-            </div>
-            <div class="inline-actions" style="flex-wrap: wrap;">
-              <button id="btn-refresh-diff" class="btn btn-outline btn-sm" type="button">
-                <span class="spinner hidden" aria-hidden="true"></span>
-                <span class="btn-label">Refresh Diff</span>
-              </button>
-              <button id="btn-audit-restore-selected" class="btn btn-danger-outline btn-sm" type="button" disabled>
-                <span class="spinner hidden" aria-hidden="true"></span>
-                <span class="btn-label">Restore Selected (0)</span>
-              </button>
-            </div>
-          </div>
-
-          <div class="diff-toolbar">
-            <div class="filter-pills" id="audit-diff-filters" role="tablist" aria-label="Filter diff items">
-              <button class="filter-pill active" data-diff-filter="changed" type="button">Changed Only</button>
-              <button class="filter-pill" data-diff-filter="voltopt" type="button">VoltOpt Only</button>
-              <button class="filter-pill" data-diff-filter="external" type="button">External Drift</button>
-              <button class="filter-pill" data-diff-filter="all" type="button">All Settings</button>
-            </div>
-            <div class="diff-stats" id="audit-diff-stats">
-              <span class="badge">Click Refresh Diff to inspect</span>
-            </div>
-          </div>
-
-          <div id="audit-diff-warning" class="diff-warning hidden"></div>
-          <div id="audit-diff-list" class="diff-list">
-            <div class="muted small">Open this tab or click "Refresh Diff" to compare current Windows settings against your backup snapshot.</div>
-          </div>
         </div>
       </section>
 
-      <!-- VIEW 4: FULL AUDIT -->
-      <section id="view-audit" class="view">
+      <!-- 18. RESTORE CENTER (BACKUP + DIFF-BEFORE-UNDO + WINDOWS RESTORE POINTS) -->
+      <section id="view-restore" class="view">
+        <div class="grid-2">
+          <article class="panel">
+            <div class="panel-head"><h3>Per-Laptop Backup Snapshot</h3><span id="backup-status-badge" class="badge">--</span></div>
+            <div class="backup-meta">
+              <div><span class="muted">Laptop:</span> <strong id="bk-model">--</strong></div>
+              <div><span class="muted">Captured:</span> <strong id="bk-date">--</strong></div>
+              <div><span class="muted">Scope:</span> <strong id="bk-counts">--</strong></div>
+              <div><span class="muted">File:</span> <code id="bk-path" class="mono small">--</code></div>
+            </div>
+            <div class="inline-actions" style="margin-top:12px;">
+              <button id="btn-save-backup-now" class="btn btn-primary btn-sm" type="button">Save Backup Now</button>
+              <button id="btn-export-backup" class="btn btn-outline btn-sm" type="button">Export .JSON</button>
+              <button id="btn-backup-undo-all" class="btn btn-danger-outline btn-sm" type="button">Review Diff &amp; Undo</button>
+            </div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-head"><h3>Windows System Restore Points</h3><button id="btn-rp-refresh" class="btn btn-outline btn-xs" type="button">Refresh</button></div>
+            <div class="disk-bar-row" style="margin-bottom:10px;">
+              <input id="rp-desc" class="input-box flex-1" placeholder="Restore point description" />
+              <button id="btn-rp-create" class="btn btn-primary btn-sm" type="button"><span class="spinner hidden"></span><span class="btn-label">Create Point</span></button>
+            </div>
+            <div id="rp-list" class="stack-list"></div>
+          </article>
+        </div>
+
         <div class="panel">
           <div class="panel-head">
-            <div>
-              <h3>Complete Offline Laptop Audit</h3>
-              <p id="audit-meta" class="muted small">100% read-only full system scan tailored to this laptop.</p>
-            </div>
+            <div><h3>Live Backup Diff &amp; External Drift Audit</h3><p class="muted small">External changes (Windows Update, drivers, OEM apps) are unchecked by default so Restore never silently overwrites newer values.</p></div>
             <div class="inline-actions">
-              <button id="btn-run-audit" class="btn btn-flash btn-sm" type="button">
-                <span class="spinner hidden" aria-hidden="true"></span>
-                <span class="btn-label">Run Full Audit</span>
-              </button>
-              <button id="btn-copy-audit" class="btn btn-outline btn-sm" type="button" disabled>Copy Report</button>
+              <button id="btn-refresh-diff" class="btn btn-outline btn-sm" type="button">Refresh Diff</button>
+              <button id="btn-audit-restore-selected" class="btn btn-danger-outline btn-sm" type="button" disabled>Restore Selected (0)</button>
+            </div>
+          </div>
+          <div id="audit-diff-warning" class="diff-warning hidden"></div>
+          <div id="audit-diff-list" class="diff-list"></div>
+        </div>
+      </section>
+
+      <!-- 19. REPORTS & HISTORY -->
+      <section id="view-reports" class="view">
+        <div class="panel">
+          <div class="panel-head">
+            <div><h3>Complete Offline System Audit</h3><p id="audit-meta" class="muted small">100% read-only audit of CPU, GPU, RAM channels, Battery, SMART, Network &amp; Event Logs.</p></div>
+            <div class="inline-actions">
+              <button id="btn-run-audit" class="btn btn-flash btn-sm" type="button"><span class="spinner hidden"></span><span class="btn-label">Run Deep Audit</span></button>
               <button id="btn-save-audit" class="btn btn-outline btn-sm" type="button" disabled>Save .TXT</button>
             </div>
           </div>
-
-          <div id="audit-findings" class="findings-list">
-            <div class="muted small">Click "Run Full Audit" to inspect CPU, GPU, RAM channels, Battery wear, NVMe SMART, TRIM, Network jitter, Device Manager, and post-boot Event Logs.</div>
-          </div>
-        </div>
-
-        <div class="panel">
-          <div class="panel-head">
-            <h3>Full Report Output</h3>
-            <span id="save-path-note" class="muted small mono"></span>
-          </div>
+          <div id="audit-findings" class="stack-list" style="margin-bottom:10px;"></div>
           <pre id="audit-raw" class="report-pre">No audit run yet.</pre>
         </div>
       </section>
 
-      <!-- VIEW 5: DYNAMIC CUSTOM GAMING GUIDE -->
-      <section id="view-guide" class="view">
-        <div id="dynamic-guide-grid" class="grid-2">
+      <!-- 20. SETTINGS -->
+      <section id="view-settings" class="view">
+        <div class="grid-2">
           <article class="panel">
-            <h3>Detecting Laptop Hardware...</h3>
-            <p class="muted small">Generating personalized GPU, VRAM &amp; thermal recommendations...</p>
+            <div class="panel-head"><h3>Appearance &amp; Telemetry</h3></div>
+            <div class="stack-list">
+              <div class="row-item">
+                <div><div class="row-title">Theme</div><div class="row-sub">Switch between Dark Navy and Light Fluent theme.</div></div>
+                <button id="btn-set-theme" class="btn btn-outline btn-sm" type="button">Toggle Theme</button>
+              </div>
+              <div class="row-item">
+                <div><div class="row-title">Telemetry Refresh Interval</div><div class="row-sub">Lower frequency reduces background polling overhead.</div></div>
+                <select id="sel-poll" class="input-box"><option value="1500">1.5s</option><option value="2500" selected>2.5s (Recommended)</option><option value="5000">5.0s (Low Power)</option></select>
+              </div>
+            </div>
+          </article>
+          <article class="panel">
+            <div class="panel-head"><h3>About VoltOpt v3.0.0</h3></div>
+            <p class="muted small">100% Offline, Open-Source (MIT) Windows PC &amp; Gaming Optimizer built in Rust + Tauri v2 by <strong>YounesBDz</strong>.</p>
+            <div class="inline-actions" style="margin-top:12px;">
+              <button id="btn-about-gh" class="btn btn-primary btn-sm" type="button">Open GitHub Repository</button>
+            </div>
           </article>
         </div>
       </section>
@@ -339,51 +508,25 @@
   </div>
 
   <!-- Pre-Undo Diff Confirmation Modal -->
-  <div id="undo-diff-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="undo-modal-title">
+  <div id="undo-diff-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-dialog">
       <div class="modal-head">
-        <div>
-          <h3 id="undo-modal-title">Review Changes Before Undo</h3>
-          <p id="undo-modal-sub" class="muted small">Comparing live Windows settings against your saved backup...</p>
-        </div>
-        <button id="btn-close-undo-modal" class="icon-close-btn" type="button" aria-label="Close">&times;</button>
+        <div><h3>Review Changes Before Undo</h3><p id="undo-modal-sub" class="muted small">Comparing live Windows settings against backup...</p></div>
+        <button id="btn-close-undo-modal" class="btn btn-outline btn-xs" type="button">&times;</button>
       </div>
-
-      <div id="undo-modal-toolbar" class="modal-toolbar hidden">
-        <div class="diff-stats" id="undo-modal-stats"></div>
-        <div class="inline-actions" style="flex-wrap: wrap;">
-          <button id="btn-modal-sel-voltopt" class="btn btn-outline btn-xs" type="button">VoltOpt Only</button>
-          <button id="btn-modal-sel-all" class="btn btn-outline btn-xs" type="button">All Changed</button>
-          <button id="btn-modal-sel-none" class="btn btn-outline btn-xs" type="button">None</button>
-          <label class="toggle-chip small-chip">
-            <input type="checkbox" id="chk-modal-show-unchanged" />
-            <span>Show unchanged</span>
-          </label>
-        </div>
-      </div>
-
       <div id="undo-modal-warning" class="diff-warning hidden"></div>
-
-      <div id="undo-modal-body" class="modal-body">
-        <div class="muted small">Scanning current settings...</div>
-      </div>
-
+      <div id="undo-modal-body" class="modal-body"></div>
       <div class="modal-foot">
         <span id="undo-modal-foot-note" class="muted small"></span>
         <div class="inline-actions">
           <button id="btn-cancel-undo-modal" class="btn btn-outline btn-sm" type="button">Cancel</button>
-          <button id="btn-confirm-undo-modal" class="btn btn-danger-solid btn-sm" type="button" disabled>
-            <span class="spinner hidden" aria-hidden="true"></span>
-            <span class="btn-label">Restore Selected (0)</span>
-          </button>
+          <button id="btn-confirm-undo-modal" class="btn btn-danger-outline btn-sm" type="button" disabled>Restore Selected (0)</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Toast Container -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
-
   <script src="app.js"></script>
 </body>
 </html>

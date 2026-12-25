@@ -62,7 +62,14 @@ pub fn run_hidden(program: &str, args: &[&str]) -> Result<String, String> {
 pub fn run_powershell(script: &str) -> Result<String, String> {
     run_hidden(
         "powershell.exe",
-        &["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script],
+        &[
+            "-NoProfile",
+            "-NonInteractive",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-Command",
+            script,
+        ],
     )
 }
 
@@ -93,7 +100,10 @@ pub fn parse_powercfg_ac(sub: &str, guid: &str) -> Option<u32> {
     for line in out.lines() {
         let trimmed = line.trim();
         if let Some(hex_part) = trimmed.strip_prefix("Current AC Power Setting Index:") {
-            let clean = hex_part.trim().trim_start_matches("0x").trim_start_matches("0X");
+            let clean = hex_part
+                .trim()
+                .trim_start_matches("0x")
+                .trim_start_matches("0X");
             if let Ok(v) = u32::from_str_radix(clean, 16) {
                 return Some(v);
             }
@@ -220,7 +230,10 @@ $cpuVendor = if ($cpuName -match 'Intel') { 'Intel' } elseif ($cpuName -match 'A
         })
         .unwrap_or_default();
 
-    let primary_gpu = gpus.iter().find(|g| g.is_dedicated).or_else(|| gpus.first());
+    let primary_gpu = gpus
+        .iter()
+        .find(|g| g.is_dedicated)
+        .or_else(|| gpus.first());
     let display_gpu = gpus.iter().find(|g| g.refresh_hz > 0).or(primary_gpu);
 
     let mut primary_vram_gb = primary_gpu.map(|g| g.vram_gb).unwrap_or(0.0);
@@ -250,14 +263,23 @@ $cpuVendor = if ($cpuName -match 'Intel') { 'Intel' } elseif ($cpuName -match 'A
             .map(|g| g.vendor.clone())
             .unwrap_or_else(|| "Other".into()),
         primary_vram_gb,
-        display_refresh_hz: display_gpu.map(|g| g.refresh_hz).filter(|&h| h > 0).unwrap_or(60),
+        display_refresh_hz: display_gpu
+            .map(|g| g.refresh_hz)
+            .filter(|&h| h > 0)
+            .unwrap_or(60),
         display_resolution: display_gpu
             .map(|g| g.resolution.clone())
             .filter(|s| !s.is_empty())
             .unwrap_or_else(|| "1920x1080".into()),
         gpus,
-        active_net_name: v["active_net_name"].as_str().unwrap_or("Offline").to_string(),
-        active_net_type: v["active_net_type"].as_str().unwrap_or("Offline").to_string(),
+        active_net_name: v["active_net_name"]
+            .as_str()
+            .unwrap_or("Offline")
+            .to_string(),
+        active_net_type: v["active_net_type"]
+            .as_str()
+            .unwrap_or("Offline")
+            .to_string(),
         battery_pct: v["battery_pct"].as_u64().map(|x| x as u32),
         on_ac_power: v["on_ac_power"].as_bool().unwrap_or(true),
         has_backup: backup_file_path().exists(),
@@ -602,8 +624,18 @@ pub fn collect_tweak_statuses() -> TweakStatusSnapshot {
     });
 
     // 9. Game Mode ON & Game DVR OFF
-    let game_mode = reg_get_u32(HKEY_CURRENT_USER, r"Software\Microsoft\GameBar", "AutoGameModeEnabled").unwrap_or(1);
-    let game_dvr = reg_get_u32(HKEY_CURRENT_USER, r"System\GameConfigStore", "GameDVR_Enabled").unwrap_or(1);
+    let game_mode = reg_get_u32(
+        HKEY_CURRENT_USER,
+        r"Software\Microsoft\GameBar",
+        "AutoGameModeEnabled",
+    )
+    .unwrap_or(1);
+    let game_dvr = reg_get_u32(
+        HKEY_CURRENT_USER,
+        r"System\GameConfigStore",
+        "GameDVR_Enabled",
+    )
+    .unwrap_or(1);
     let app_cap = reg_get_u32(
         HKEY_CURRENT_USER,
         r"Software\Microsoft\Windows\CurrentVersion\GameDVR",
@@ -724,15 +756,40 @@ $runningTelem = @(Get-Service -Name $telemList -ErrorAction SilentlyContinue | W
         .ok()
         .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok());
 
-    let mc = probe.as_ref().and_then(|v| v["mc"].as_bool()).unwrap_or(false);
-    let pc = probe.as_ref().and_then(|v| v["pc"].as_bool()).unwrap_or(true);
-    let ap = probe.as_ref().and_then(|v| v["ap"].as_bool()).unwrap_or(true);
-    let net_name = probe.as_ref().and_then(|v| v["net_name"].as_str()).unwrap_or("Adapter");
-    let rsc4 = probe.as_ref().and_then(|v| v["rsc4"].as_bool()).unwrap_or(false);
-    let dns = probe.as_ref().and_then(|v| v["dns"].as_str()).unwrap_or("").to_string();
+    let mc = probe
+        .as_ref()
+        .and_then(|v| v["mc"].as_bool())
+        .unwrap_or(false);
+    let pc = probe
+        .as_ref()
+        .and_then(|v| v["pc"].as_bool())
+        .unwrap_or(true);
+    let ap = probe
+        .as_ref()
+        .and_then(|v| v["ap"].as_bool())
+        .unwrap_or(true);
+    let net_name = probe
+        .as_ref()
+        .and_then(|v| v["net_name"].as_str())
+        .unwrap_or("Adapter");
+    let rsc4 = probe
+        .as_ref()
+        .and_then(|v| v["rsc4"].as_bool())
+        .unwrap_or(false);
+    let dns = probe
+        .as_ref()
+        .and_then(|v| v["dns"].as_str())
+        .unwrap_or("")
+        .to_string();
     let vbs_status = probe.as_ref().and_then(|v| v["vbs"].as_i64()).unwrap_or(0);
-    let hv_off = probe.as_ref().and_then(|v| v["hv_off"].as_bool()).unwrap_or(false);
-    let running_telem = probe.as_ref().and_then(|v| v["running_telem"].as_u64()).unwrap_or(0);
+    let hv_off = probe
+        .as_ref()
+        .and_then(|v| v["hv_off"].as_bool())
+        .unwrap_or(false);
+    let running_telem = probe
+        .as_ref()
+        .and_then(|v| v["running_telem"].as_u64())
+        .unwrap_or(0);
 
     // 12. Memory Anti-Stutter (MMAgent)
     let mm_ok = mc && !pc && !ap;
@@ -991,7 +1048,8 @@ $battHealth = if ($battStatic -and $battFull -and $battStatic.DesignedCapacity -
         findings.push(AuditFinding {
             severity: "WARN".into(),
             category: "POWER".into(),
-            message: "Laptop is on battery. Plug in AC power for full CPU/GPU gaming performance.".into(),
+            message: "Laptop is on battery. Plug in AC power for full CPU/GPU gaming performance."
+                .into(),
         });
     }
     if let Some(bh) = data["batt_health"].as_f64() {
@@ -1006,9 +1064,17 @@ $battHealth = if ($battStatic -and $battFull -and $battStatic.DesignedCapacity -
     for item in &tweaks.items {
         if item.counts_toward_score && !item.optimal {
             findings.push(AuditFinding {
-                severity: if item.impact == "High" { "HIGH" } else { "WARN" }.into(),
+                severity: if item.impact == "High" {
+                    "HIGH"
+                } else {
+                    "WARN"
+                }
+                .into(),
                 category: item.category.clone(),
-                message: format!("{} is '{}' (recommended: {}).", item.label, item.current, item.recommended),
+                message: format!(
+                    "{} is '{}' (recommended: {}).",
+                    item.label, item.current, item.recommended
+                ),
             });
         }
     }
@@ -1017,7 +1083,10 @@ $battHealth = if ($battStatic -and $battFull -and $battStatic.DesignedCapacity -
             findings.push(AuditFinding {
                 severity: "WARN".into(),
                 category: "STORAGE".into(),
-                message: format!("NVMe SSD temperature is warm ({} C). Elevate laptop rear for airflow.", temp),
+                message: format!(
+                    "NVMe SSD temperature is warm ({} C). Elevate laptop rear for airflow.",
+                    temp
+                ),
             });
         }
     }
@@ -1028,7 +1097,11 @@ $battHealth = if ($battStatic -and $battFull -and $battStatic.DesignedCapacity -
                 findings.push(AuditFinding {
                     severity: "HIGH".into(),
                     category: "STORAGE".into(),
-                    message: format!("Drive {} has only {:.1}% free space.", v["Drive"].as_str().unwrap_or("?"), pct),
+                    message: format!(
+                        "Drive {} has only {:.1}% free space.",
+                        v["Drive"].as_str().unwrap_or("?"),
+                        pct
+                    ),
                 });
             }
         }
@@ -1038,13 +1111,19 @@ $battHealth = if ($battStatic -and $battFull -and $battStatic.DesignedCapacity -
             findings.push(AuditFinding {
                 severity: "HIGH".into(),
                 category: "NETWORK".into(),
-                message: format!("Packet loss ({}%) to {} ({}).", p.loss_pct, p.label, p.target),
+                message: format!(
+                    "Packet loss ({}%) to {} ({}).",
+                    p.loss_pct, p.label, p.target
+                ),
             });
         } else if p.jitter_ms >= 25.0 {
             findings.push(AuditFinding {
                 severity: "WARN".into(),
                 category: "NETWORK".into(),
-                message: format!("Ping jitter {:.0}ms to {} ({}).", p.jitter_ms, p.label, p.target),
+                message: format!(
+                    "Ping jitter {:.0}ms to {} ({}).",
+                    p.jitter_ms, p.label, p.target
+                ),
             });
         }
     }
@@ -1055,7 +1134,12 @@ $battHealth = if ($battStatic -and $battFull -and $battStatic.DesignedCapacity -
             findings.push(AuditFinding {
                 severity: if code == 22 { "INFO" } else { "HIGH" }.into(),
                 category: "DRIVERS".into(),
-                message: format!("Device '{}' Code {}{}.", name, code, if code == 22 { " (Disabled)" } else { "" }),
+                message: format!(
+                    "Device '{}' Code {}{}.",
+                    name,
+                    code,
+                    if code == 22 { " (Disabled)" } else { "" }
+                ),
             });
         }
     }
@@ -1081,9 +1165,15 @@ $battHealth = if ($battStatic -and $battFull -and $battStatic.DesignedCapacity -
     txt.push_str("  Author: YounesBDz | GitHub: https://github.com/YounesBDz/voltopt\n");
     txt.push_str("========================================================================\n");
     txt.push_str(&format!("Generated:    {}\n", generated_at));
-    txt.push_str(&format!("Computer:     {} | Admin: {}\n", computer_name, is_admin_flag));
+    txt.push_str(&format!(
+        "Computer:     {} | Admin: {}\n",
+        computer_name, is_admin_flag
+    ));
     txt.push_str(&format!("OS:           {}\n", os_summary));
-    txt.push_str(&format!("Laptop:       {} {} (BIOS {})\n", profile.manufacturer, profile.model, bios_ver));
+    txt.push_str(&format!(
+        "Laptop:       {} {} (BIOS {})\n",
+        profile.manufacturer, profile.model, bios_ver
+    ));
     txt.push_str(&format!(
         "CPU:          {} ({}C/{}T, {})\n",
         profile.cpu_name, profile.physical_cores, profile.logical_threads, profile.cpu_vendor
@@ -1094,10 +1184,16 @@ $battHealth = if ($battStatic -and $battFull -and $battStatic.DesignedCapacity -
     ));
     txt.push_str(&format!(
         "Display:      {} @ {}Hz | Network: {} ({})\n",
-        profile.display_resolution, profile.display_refresh_hz, profile.active_net_name, profile.active_net_type
+        profile.display_resolution,
+        profile.display_refresh_hz,
+        profile.active_net_name,
+        profile.active_net_type
     ));
     for g in &profile.gpus {
-        txt.push_str(&format!("GPU:          {} [{}] | {:.1} GB VRAM | Driver {}\n", g.name, g.vendor, g.vram_gb, g.driver));
+        txt.push_str(&format!(
+            "GPU:          {} [{}] | {:.1} GB VRAM | Driver {}\n",
+            g.name, g.vendor, g.vram_gb, g.driver
+        ));
     }
     txt.push_str(&format!(
         "VoltOpt Score: {}/100 ({}/{} core checks optimal)\n\n",
@@ -1107,7 +1203,10 @@ $battHealth = if ($battStatic -and $battFull -and $battStatic.DesignedCapacity -
     txt.push_str("--- ALL 15 SETTINGS STATUS ---\n");
     for item in &tweaks.items {
         let tag = if item.enabled { "ON  " } else { "OFF " };
-        txt.push_str(&format!("  [{}] [{}] {} => {}\n", tag, item.category, item.label, item.current));
+        txt.push_str(&format!(
+            "  [{}] [{}] {} => {}\n",
+            tag, item.category, item.label, item.current
+        ));
     }
 
     txt.push_str("\n--- NETWORK PING & JITTER ---\n");
@@ -1127,7 +1226,10 @@ $battHealth = if ($battStatic -and $battFull -and $battStatic.DesignedCapacity -
         txt.push_str("  All checks optimal! 0 issues found.\n");
     } else {
         for f in &findings {
-            txt.push_str(&format!("  * [{}] [{}] {}\n", f.severity, f.category, f.message));
+            txt.push_str(&format!(
+                "  * [{}] [{}] {}\n",
+                f.severity, f.category, f.message
+            ));
         }
     }
 

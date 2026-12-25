@@ -1,4 +1,4 @@
-// VoltOpt — Universal Offline Laptop Gaming Optimizer
+// VoltOpt v3.0 — 20-Page Premium Windows PC & Gaming Optimizer
 // Author: YounesBDz (https://github.com/YounesBDz)
 // Repository: https://github.com/YounesBDz/voltopt
 // License: MIT
@@ -10,886 +10,633 @@ const state = {
   profile: null,
   tweaks: [],
   activeCategory: "All",
+  cpuHist: [],
+  ramHist: [],
+  netHist: [],
+  pollMs: 2500,
+  pollTimer: null,
   lastAuditText: "",
-  busy: false,
+  ramBeforeGb: null,
+  stParent: null,
+  cleanSelected: new Set(["user-temp", "win-temp", "recycle-bin", "chrome", "edge", "brave", "dumps"]),
+  allProcesses: [],
   diffReport: null,
-  auditDiffFilter: "changed",
-  auditSelectedKeys: new Set(),
-  modalSelectedKeys: new Set(),
-  modalShowUnchanged: false,
-  modalSourceBtnId: null,
+  auditSel: new Set(),
+  modalSel: new Set(),
 };
 
 function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
 
-function escapeHtml(str) {
-  return String(str)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
-function showToast(message, type = "ok") {
-  const container = $("toast-container");
+function showToast(msg, type = "ok") {
+  const c = $("toast-container");
   const el = document.createElement("div");
   el.className = `toast ${type}`;
-  el.textContent = message;
-  container.appendChild(el);
-  setTimeout(() => {
-    el.style.opacity = "0";
-    el.style.transition = "opacity 220ms ease";
-    setTimeout(() => el.remove(), 240);
-  }, 3200);
+  el.textContent = msg;
+  c.appendChild(el);
+  setTimeout(() => { el.style.opacity = "0"; setTimeout(() => el.remove(), 220); }, 3200);
 }
 
-function setBtnLoading(btnId, loading, loadingText) {
-  const btn = $(btnId);
-  if (!btn) return;
-  const spinner = btn.querySelector(".spinner");
-  const icon = btn.querySelector(".btn-icon");
-  const label = btn.querySelector(".btn-label");
-  if (loading) {
-    btn.disabled = true;
-    if (!btn.dataset.origLabel && label) btn.dataset.origLabel = label.textContent;
-    if (spinner) spinner.classList.remove("hidden");
-    if (icon) icon.classList.add("hidden");
-    if (label && loadingText) label.textContent = loadingText;
-  } else {
-    btn.disabled = false;
-    if (spinner) spinner.classList.add("hidden");
-    if (icon) icon.classList.remove("hidden");
-    if (label && btn.dataset.origLabel) label.textContent = btn.dataset.origLabel;
-  }
-}
-
-function appendLog(status, category, message) {
+function appendLog(status, cat, msg) {
   const box = $("action-log");
+  if (!box) return;
   const line = document.createElement("div");
   line.className = `log-line ${status}`;
-  const tag = status === "ok" ? "[OK]" : status === "warn" ? "[WARN]" : status === "error" ? "[ERR]" : "[INFO]";
-  line.textContent = `${tag} [${category}] ${message}`;
+  line.textContent = `[${new Date().toLocaleTimeString()}] [${cat}] ${msg}`;
   box.appendChild(line);
   box.scrollTop = box.scrollHeight;
 }
 
-function clearLog() {
-  $("action-log").innerHTML = "";
+function setBtnLoading(id, loading, text) {
+  const btn = $(id);
+  if (!btn) return;
+  const sp = btn.querySelector(".spinner");
+  const lb = btn.querySelector(".btn-label");
+  if (loading) {
+    btn.disabled = true;
+    if (!btn.dataset.orig && lb) btn.dataset.orig = lb.textContent;
+    if (sp) sp.classList.remove("hidden");
+    if (lb && text) lb.textContent = text;
+  } else {
+    btn.disabled = false;
+    if (sp) sp.classList.add("hidden");
+    if (lb && btn.dataset.orig) lb.textContent = btn.dataset.orig;
+  }
 }
 
-function updateHeaderForView(view) {
-  const hw = state.profile
-    ? `${state.profile.manufacturer} ${state.profile.model} · ${state.profile.cpu_vendor} ${state.profile.physical_cores}C/${state.profile.logical_threads}T · ${state.profile.primary_gpu_name} · ${state.profile.display_resolution} @ ${state.profile.display_refresh_hz}Hz`
-    : "Universal Offline Laptop Gaming Optimizer";
-
-  const meta = {
-    dashboard: ["VoltOpt Live Dashboard", hw],
-    tweaks: ["Manual Settings Control (ON / OFF)", "Toggle any of the 15 settings individually — auto-backed up before your first change"],
-    backup: ["Backup & Undo Center", "Save, export, or restore this laptop's exact original configuration"],
-    audit: ["Complete Offline Laptop Audit", "100% read-only audit of CPU, GPU, RAM channels, Battery, SMART, Network & Event Logs"],
-    guide: ["Custom Gaming Guide", hw],
-  };
-  const [title, sub] = meta[view] || ["VoltOpt", hw];
-  $("page-title").textContent = title;
-  $("page-subtitle").textContent = sub;
+// Theme
+function applyTheme(t) {
+  document.documentElement.setAttribute("data-theme", t);
+  localStorage.setItem("voltopt_theme", t);
+  $("btn-theme-toggle").textContent = t === "dark" ? "Light Mode" : "Dark Mode";
+  drawCharts();
 }
+applyTheme(localStorage.getItem("voltopt_theme") || "dark");
+const toggleTheme = () => applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+$("btn-theme-toggle").addEventListener("click", toggleTheme);
+$("btn-set-theme").addEventListener("click", toggleTheme);
 
 // Navigation
-document.querySelectorAll(".nav-btn").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    const view = btn.dataset.view;
-    document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
-    document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
-    btn.classList.add("active");
-    $(`view-${view}`).classList.add("active");
-    updateHeaderForView(view);
-    if (view === "backup") {
-      refreshBackupInfo();
-      refreshInlineDiff();
-    }
-  });
-});
+const TITLES = {
+  dashboard: "Dashboard",
+  monitor: "Live Hardware Monitor",
+  gaming: "Gaming Center",
+  ram: "RAM Booster",
+  bench: "FPS & Benchmark",
+  cpu: "CPU Center",
+  gpu: "GPU Center",
+  thermal: "Thermal Center",
+  network: "Network Optimizer",
+  storage: "Storage Manager",
+  startup: "Startup Manager",
+  processes: "Process Manager",
+  cleaner: "PC Cleaner",
+  tools: "Windows Tools",
+  drivers: "Driver Information",
+  laptop: "Laptop Optimization (15 Tweaks)",
+  security: "Security Center",
+  restore: "Restore Center",
+  reports: "Reports & History",
+  settings: "Settings",
+};
 
-// Category Filter Pills
-document.querySelectorAll(".filter-pill").forEach((pill) => {
-  pill.addEventListener("click", () => {
-    document.querySelectorAll(".filter-pill").forEach((p) => p.classList.remove("active"));
-    pill.classList.add("active");
-    state.activeCategory = pill.dataset.cat;
-    renderManualTweaks();
-  });
-});
+function switchView(view) {
+  document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.view === view));
+  document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${view}`));
+  $("page-title").textContent = TITLES[view] || "VoltOpt";
 
-// Render all 15 Manual ON/OFF Setting Cards
-function renderManualTweaks() {
-  const grid = $("manual-tweaks-list");
-  const filtered =
-    state.activeCategory === "All"
-      ? state.tweaks
-      : state.tweaks.filter((t) => t.category === state.activeCategory);
+  if (view === "gaming") { loadGamingMode(); loadGames(); }
+  if (view === "ram") loadRamOverview();
+  if (view === "bench") loadBenchHistory();
+  if (view === "startup") loadStartup();
+  if (view === "processes") loadProcesses();
+  if (view === "cleaner") scanCleaner();
+  if (view === "security") loadSecurity();
+  if (view === "restore") { refreshBackupInfo(); refreshInlineDiff(); loadRestorePoints(); }
+}
+document.querySelectorAll(".nav-btn").forEach((b) => b.addEventListener("click", () => switchView(b.dataset.view)));
+document.querySelectorAll("[data-jump]").forEach((b) => b.addEventListener("click", () => switchView(b.dataset.jump)));
 
-  if (filtered.length === 0) {
-    grid.innerHTML = `<div class="panel muted">No settings in this category.</div>`;
-    return;
+// Canvas Charts
+function drawDualChart(canvasId, a, b, colA, colB, maxVal = 100) {
+  const c = $(canvasId);
+  if (!c) return;
+  const ctx = c.getContext("2d");
+  const w = c.width, h = c.height;
+  ctx.clearRect(0, 0, w, h);
+  ctx.strokeStyle = "rgba(148,163,184,0.14)";
+  ctx.lineWidth = 1;
+  for (let i = 1; i <= 3; i++) {
+    const y = (h / 4) * i;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
   }
-
-  grid.innerHTML = filtered
-    .map((item) => {
-      const impactCls =
-        item.impact === "High"
-          ? "high"
-          : item.impact === "Caution"
-          ? "high"
-          : item.impact === "Thermal"
-          ? "thermal"
-          : "warn";
-      const cardCls = `tweak-card ${item.enabled ? "is-on" : ""} ${item.impact === "Caution" ? "is-caution" : ""}`;
-      const rebootTag = item.needs_reboot ? `<span class="badge">Restart</span>` : "";
-
-      return `
-        <article class="${cardCls}" id="card-${escapeHtml(item.id)}">
-          <div>
-            <div class="tweak-top">
-              <div>
-                <div class="tweak-title">${escapeHtml(item.label)}</div>
-                <div class="tweak-badges">
-                  <span class="badge">${escapeHtml(item.category)}</span>
-                  <span class="badge ${impactCls}">${escapeHtml(item.impact)}</span>
-                  ${rebootTag}
-                </div>
-              </div>
-              <div class="switch-wrap">
-                <span class="spinner spinner-xs hidden" id="spin-${escapeHtml(item.id)}" aria-hidden="true"></span>
-                <label class="switch" aria-label="Toggle ${escapeHtml(item.label)}">
-                  <input type="checkbox" class="manual-toggle-input" data-id="${escapeHtml(item.id)}" ${item.enabled ? "checked" : ""} />
-                  <span class="slider"></span>
-                </label>
-              </div>
-            </div>
-            <p class="tweak-desc" style="margin-top:9px;">${escapeHtml(item.description)}</p>
-          </div>
-          <div class="tweak-foot">
-            <span class="mono">Now: <strong>${escapeHtml(item.current)}</strong></span>
-            <span class="mono muted">Rec: ${escapeHtml(item.recommended)}</span>
-          </div>
-        </article>`;
-    })
-    .join("");
-
-  // Attach change listeners to every switch
-  grid.querySelectorAll(".manual-toggle-input").forEach((input) => {
-    input.addEventListener("change", async (e) => {
-      const id = e.target.dataset.id;
-      const enable = e.target.checked;
-      await handleSingleToggle(id, enable, e.target);
+  const plot = (arr, col) => {
+    if (arr.length < 2) return;
+    ctx.strokeStyle = col; ctx.lineWidth = 2.2; ctx.beginPath();
+    arr.forEach((v, i) => {
+      const x = (i / 29) * w;
+      const y = h - (Math.min(maxVal, Math.max(0, v)) / maxVal) * (h - 12) - 6;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     });
-  });
+    ctx.stroke();
+  };
+  plot(a, colA);
+  if (b) plot(b, colB);
 }
 
-async function handleSingleToggle(id, enable, checkboxEl) {
-  if (!invoke) return;
-  const card = $(`card-${id}`);
-  const spin = $(`spin-${id}`);
-  if (card) card.classList.add("is-loading");
-  if (spin) spin.classList.remove("hidden");
-
-  try {
-    const res = await invoke("toggle_setting", { id, enable });
-    res.steps.forEach((s) => appendLog(s.status, s.category, s.message));
-    if (res.success) {
-      const msg = res.steps[0]?.message || `${id} updated`;
-      showToast(msg, "ok");
-      if (res.needs_reboot) $("reboot-banner").classList.remove("hidden");
-    } else {
-      checkboxEl.checked = !enable;
-      showToast(res.steps[0]?.message || "Administrator mode required", "error");
-    }
-    await refreshTweakStatuses();
-    await refreshBackupInfo();
-  } catch (err) {
-    checkboxEl.checked = !enable;
-    showToast(`Toggle error: ${err}`, "error");
-  } finally {
-    if (card) card.classList.remove("is-loading");
-    if (spin) spin.classList.add("hidden");
-  }
+function drawCharts() {
+  drawDualChart("dash-chart", state.cpuHist, state.ramHist, "#7C3AED", "#10B981", 100);
+  drawDualChart("mon-cpu-ram", state.cpuHist, state.ramHist, "#7C3AED", "#10B981", 100);
+  const maxNet = Math.max(100, ...state.netHist);
+  drawDualChart("mon-net", state.netHist, null, "#38BDF8", null, maxNet);
 }
 
-// Load Profile & Dynamic Guide
-async function loadProfileAndGuide() {
-  if (!invoke) return;
-  try {
-    const p = await invoke("get_laptop_profile");
-    state.profile = p;
-    updateHeaderForView(document.querySelector(".nav-btn.active")?.dataset.view || "dashboard");
-
-    $("gpu-card-label").textContent = `${p.primary_gpu_vendor} GPU`;
-    $("net-card-label").textContent = `${p.active_net_type} (${p.active_net_name})`;
-
-    const sections = await invoke("get_gaming_guide");
-    $("dynamic-guide-grid").innerHTML = sections
-      .map(
-        (sec) => `
-        <article class="panel">
-          <h3>${escapeHtml(sec.title)}</h3>
-          <p class="muted small" style="margin-top:4px;">${escapeHtml(sec.subtitle)}</p>
-          <ul class="guide-list">
-            ${sec.tips.map((tip) => `<li>${escapeHtml(tip)}</li>`).join("")}
-          </ul>
-        </article>`
-      )
-      .join("");
-  } catch (err) {
-    console.error("Profile error:", err);
-  }
-}
-
-async function refreshBackupInfo() {
-  if (!invoke) return;
-  try {
-    const info = await invoke("get_backup_info");
-    const pill = $("backup-pill");
-    const badge = $("backup-status-badge");
-    if (info.exists) {
-      pill.className = "badge ok";
-      pill.textContent = "Backup Saved";
-      badge.className = "badge ok";
-      badge.textContent = "Backup Active";
-      $("bk-model").textContent = info.laptop_model || "This Laptop";
-      $("bk-date").textContent = info.created_at || "Saved";
-      $("bk-counts").textContent = `${info.adapters_count} network adapter(s) · ${info.services_count} service(s) + Power/Registry/VBS`;
-      $("bk-path").textContent = info.path;
-    } else {
-      pill.className = "badge";
-      pill.textContent = "Auto-Backup Ready";
-      badge.className = "badge warn";
-      badge.textContent = "No Snapshot Yet";
-      $("bk-model").textContent = state.profile ? `${state.profile.manufacturer} ${state.profile.model}` : "Current Laptop";
-      $("bk-date").textContent = "Will auto-save before your first tweak";
-      $("bk-counts").textContent = "Power, GPU, Memory, Network, Services, VBS";
-      $("bk-path").textContent = info.path;
-    }
-  } catch (err) {
-    console.error("Backup info error:", err);
-  }
-}
-
-// Live Telemetry
+// Telemetry Polling
 async function refreshTelemetry() {
   if (!invoke) return;
   try {
-    const t = await invoke("get_live_telemetry");
+    const [t, ext] = await Promise.all([invoke("get_live_telemetry"), invoke("get_extended_metrics")]);
     state.isAdmin = t.is_admin;
     $("live-clock").textContent = t.timestamp;
+    $("admin-pill").className = `status-pill ${t.is_admin ? "ok" : "warn"}`;
+    $("admin-pill-text").textContent = t.is_admin ? "Administrator" : "Standard Mode";
+    $("btn-relaunch-admin").classList.toggle("hidden", t.is_admin);
 
-    const pill = $("admin-pill");
-    const pillText = $("admin-pill-text");
-    const relaunchBtn = $("btn-relaunch-admin");
-    if (t.is_admin) {
-      pill.className = "status-pill ok";
-      pillText.textContent = "Administrator";
-      relaunchBtn.classList.add("hidden");
-    } else {
-      pill.className = "status-pill warn";
-      pillText.textContent = "Standard Mode";
-      relaunchBtn.classList.remove("hidden");
-    }
+    $("dash-uptime").textContent = `Uptime: ${ext.uptime_fmt}`;
+    $("dash-os").textContent = ext.os_version;
 
     $("cpu-usage").textContent = `${t.cpu_usage_pct.toFixed(1)}%`;
-    $("cpu-cores").textContent = `${t.cpu_cores}T · ${t.cpu_freq_mhz} MHz`;
-    $("cpu-bar").style.width = `${Math.min(100, Math.max(0, t.cpu_usage_pct))}%`;
+    $("cpu-cores").textContent = `${t.cpu_cores}T`;
+    $("cpu-bar").style.width = `${Math.min(100, t.cpu_usage_pct)}%`;
     $("cpu-name").textContent = t.cpu_name;
 
     $("ram-usage").textContent = `${t.ram_used_gb.toFixed(2)} GB`;
     $("proc-count").textContent = `${t.process_count} procs`;
-    $("ram-bar").style.width = `${Math.min(100, Math.max(0, t.ram_pct))}%`;
-    const chTxt = state.profile ? ` · ${state.profile.ram_channels}` : "";
-    $("ram-detail").textContent = `${t.ram_free_gb.toFixed(2)} GB free / ${t.ram_total_gb.toFixed(1)} GB (${t.ram_pct}%)${chTxt}`;
+    $("ram-bar").style.width = `${Math.min(100, t.ram_pct)}%`;
+    $("ram-detail").textContent = `${t.ram_free_gb.toFixed(2)} GB free / ${t.ram_total_gb.toFixed(1)} GB (${t.ram_pct}%)`;
 
     if (t.gpu) {
       $("gpu-card-label").textContent = `${t.gpu.vendor} GPU`;
       if (t.gpu.temp_c !== null && t.gpu.temp_c !== undefined) {
         $("gpu-temp").textContent = `${Math.round(t.gpu.temp_c)}°C`;
-        const wStr = t.gpu.power_w !== null ? ` · ${t.gpu.power_w.toFixed(1)}W` : "";
-        $("gpu-pstate").textContent = `${t.gpu.pstate}${wStr}`;
-        const vramPct =
-          t.gpu.vram_total_mb && t.gpu.vram_used_mb !== null
-            ? (t.gpu.vram_used_mb / t.gpu.vram_total_mb) * 100
-            : 0;
-        $("gpu-vram-bar").style.width = `${Math.min(100, vramPct)}%`;
-        $("gpu-detail").textContent = `${t.gpu.name} · ${t.gpu.vram_used_mb}/${t.gpu.vram_total_mb} MB VRAM`;
+        $("gpu-pstate").textContent = t.gpu.pstate;
+        const vp = t.gpu.vram_total_mb ? (t.gpu.vram_used_mb / t.gpu.vram_total_mb) * 100 : 0;
+        $("gpu-vram-bar").style.width = `${Math.min(100, vp)}%`;
+        $("gpu-detail").textContent = `${t.gpu.name} · ${t.gpu.vram_used_mb}/${t.gpu.vram_total_mb} MB`;
       } else {
-        const vramGb = t.gpu.vram_total_mb ? `${(t.gpu.vram_total_mb / 1024).toFixed(0)} GB VRAM` : "Shared VRAM";
-        $("gpu-temp").textContent = vramGb;
+        $("gpu-temp").textContent = t.gpu.vram_total_mb ? `${(t.gpu.vram_total_mb / 1024).toFixed(0)} GB` : "iGPU";
         $("gpu-pstate").textContent = t.gpu.pstate;
         $("gpu-vram-bar").style.width = "100%";
-        $("gpu-detail").textContent = `${t.gpu.name} · Driver ${t.gpu.driver}`;
+        $("gpu-detail").textContent = `${t.gpu.name}`;
       }
     }
-  } catch (err) {
-    console.error("Telemetry error:", err);
-  }
-}
 
-async function refreshTweakStatuses() {
-  if (!invoke) return;
-  try {
-    const snap = await invoke("get_tweak_statuses");
-    state.tweaks = snap.items;
-    $("gaming-score").textContent = snap.score;
-    const ring = $("score-ring");
-    ring.className = `score-ring ${snap.score >= 85 ? "high" : snap.score >= 55 ? "mid" : "low"}`;
-    $("score-summary").textContent =
-      `${snap.optimal_count} of ${snap.total_count} core checks optimal · VBS/Hypervisor: ${snap.vbs_running ? "Running" : "Off"}`;
-    $("tweak-count-badge").textContent = `${snap.optimal_count} / ${snap.total_count} core optimal`;
-    renderManualTweaks();
-  } catch (err) {
-    appendLog("error", "Status", String(err));
-  }
-}
-
-// Ping Test
-async function runPingTest() {
-  if (!invoke) return;
-  setBtnLoading("btn-ping", true, "Pinging...");
-  $("ping-avg").textContent = "...";
-  $("ping-detail").textContent = "Measuring router, 1.1.1.1 & 8.8.8.8...";
-  try {
-    const results = await invoke("run_ping_test");
-    if (results.length > 0) {
-      const cf = results.find((r) => r.target === "1.1.1.1") || results[0];
-      const gw = results.find((r) => r.label.includes("Gateway"));
-      $("ping-avg").textContent = `${cf.avg_ms} ms`;
-      const gwTxt = gw ? `Router ${gw.avg_ms}ms (jitter ${gw.jitter_ms}ms) · ` : "";
-      $("ping-detail").textContent = `${gwTxt}1.1.1.1 jitter ${cf.jitter_ms}ms · Loss ${cf.loss_pct}%`;
-      showToast(`Ping: ${cf.avg_ms}ms (jitter ${cf.jitter_ms}ms)`, "ok");
-    } else {
-      $("ping-avg").textContent = "Offline";
-      $("ping-detail").textContent = "No active network gateway detected (offline mode)";
-      showToast("Offline mode — no network gateway detected", "warn");
+    if (ext.drives.length > 0) {
+      const c = ext.drives[0];
+      $("disk-free").textContent = `${c.free_gb} GB`;
+      $("disk-pct").textContent = `${c.used_pct}%`;
+      $("disk-bar").style.width = `${c.used_pct}%`;
+      $("disk-detail").textContent = `${c.mount} free of ${c.total_gb} GB`;
     }
-  } catch (err) {
-    $("ping-detail").textContent = String(err);
-  } finally {
-    setBtnLoading("btn-ping", false);
-  }
+
+    const totNet = ext.net_rx_kbs + ext.net_tx_kbs;
+    const netFmt = totNet >= 1024 ? `${(totNet / 1024).toFixed(1)} MB/s` : `${totNet.toFixed(1)} KB/s`;
+    $("net-live").textContent = netFmt;
+    $("net-detail").textContent = `Down ${ext.net_rx_kbs.toFixed(0)} · Up ${ext.net_tx_kbs.toFixed(0)} KB/s`;
+    $("mon-net-badge").textContent = netFmt;
+
+    state.cpuHist.push(t.cpu_usage_pct);
+    state.ramHist.push(t.ram_pct);
+    state.netHist.push(totNet);
+    if (state.cpuHist.length > 30) { state.cpuHist.shift(); state.ramHist.shift(); state.netHist.shift(); }
+    drawCharts();
+
+    // Update Monitor & Thermal panels
+    $("mon-gpu-box").innerHTML = t.gpu
+      ? `<div class="row-item"><span>Adapter</span><strong>${esc(t.gpu.name)}</strong></div>
+         <div class="row-item"><span>Temperature / P-State</span><span class="mono">${t.gpu.temp_c !== null ? Math.round(t.gpu.temp_c) + "°C" : "N/A"} · ${esc(t.gpu.pstate)}</span></div>
+         <div class="row-item"><span>VRAM</span><span class="mono">${t.gpu.vram_used_mb ?? "—"} / ${t.gpu.vram_total_mb ?? "—"} MB</span></div>`
+      : `<div class="muted small">No GPU telemetry reported.</div>`;
+
+    const gpuTempTxt = t.gpu && t.gpu.temp_c !== null ? `${Math.round(t.gpu.temp_c)}°C (${t.gpu.name})` : "Not reported";
+    const compTempTxt = ext.component_temp_c !== null ? `${Math.round(ext.component_temp_c)}°C (${ext.component_temp_label})` : ext.component_temp_label;
+    const tempHtml = `
+      <div class="row-item"><span>GPU Sensor</span><strong class="mono">${esc(gpuTempTxt)}</strong></div>
+      <div class="row-item"><span>System / ACPI Sensor</span><strong class="mono">${esc(compTempTxt)}</strong></div>`;
+    $("mon-temp-box").innerHTML = tempHtml;
+    $("thermal-stats").innerHTML = tempHtml + (state.profile ? `<div class="row-item"><span>Laptop Model</span><strong>${esc(state.profile.manufacturer)} ${esc(state.profile.model)}</strong></div>` : "");
+
+    $("mon-disk-box").innerHTML = ext.drives.map((d) => `<div class="row-item"><span>${esc(d.mount)}</span><span class="mono">${d.free_gb} GB free / ${d.total_gb} GB (${d.used_pct}%)</span></div>`).join("");
+  } catch (e) { console.error(e); }
 }
 
-// Apply All Core Gaming Settings
-async function handleApplyAll(sourceBtnId) {
-  if (!invoke || state.busy) return;
-  state.busy = true;
-  setBtnLoading(sourceBtnId, true, "Applying...");
-  clearLog();
-  appendLog("info", "VoltOpt", "Capturing backup & applying all gaming settings...");
-
-  const options = {
-    power_plan: true,
-    gpu_gaming: true,
-    memory: true,
-    network: true,
-    bloat_and_errors: true,
-    cool_mode: $("opt-cool-mode").checked,
-    disable_vbs: $("opt-disable-vbs").checked,
-  };
-
-  try {
-    const res = await invoke("apply_optimizations", { options });
-    res.steps.forEach((s) => appendLog(s.status, s.category, s.message));
-    if (res.success) {
-      showToast("All gaming settings applied! Restart recommended.", "ok");
-      if (res.needs_reboot) $("reboot-banner").classList.remove("hidden");
-    } else {
-      showToast(res.steps[0]?.message || "Run as Administrator to apply settings", "error");
-    }
-    await refreshTweakStatuses();
-    await refreshBackupInfo();
-  } catch (err) {
-    appendLog("error", "Apply", String(err));
-    showToast(`Apply failed: ${err}`, "error");
-  } finally {
-    setBtnLoading(sourceBtnId, false);
-    state.busy = false;
-  }
+// Profile, Tweaks & Hardware Centers
+function buildTweakCardHtml(item) {
+  return `<article class="tweak-card ${item.enabled ? "is-on" : ""}">
+    <div>
+      <div class="tweak-top">
+        <div><div class="tweak-title">${esc(item.label)}</div><div class="inline-actions" style="margin-top:4px;"><span class="badge">${esc(item.category)}</span><span class="badge">${esc(item.impact)}</span></div></div>
+        <label class="switch"><input type="checkbox" class="tweak-chk" data-id="${esc(item.id)}" ${item.enabled ? "checked" : ""}/><span class="slider"></span></label>
+      </div>
+      <p class="tweak-desc" style="margin-top:6px;">${esc(item.description)}</p>
+    </div>
+    <div class="tweak-foot mono"><span>Now: <strong>${esc(item.current)}</strong></span><span class="muted">Rec: ${esc(item.recommended)}</span></div>
+  </article>`;
 }
 
-// Diff Row Renderer (shared by Inline Backup Audit & Pre-Undo Modal)
-function renderDiffRows(containerEl, items, selectedSet, onToggle) {
-  if (!items || items.length === 0) {
-    containerEl.innerHTML = `<div class="muted small">No settings match this filter.</div>`;
-    return;
-  }
-
-  containerEl.innerHTML = items
-    .map((item) => {
-      const isUnchanged = item.status === "unchanged";
-      const isChecked = !isUnchanged && selectedSet.has(item.key);
-      const statusBadge =
-        item.status === "voltopt"
-          ? `<span class="badge ok">Changed by VoltOpt</span>`
-          : item.status === "external"
-          ? `<span class="badge warn">External Change</span>`
-          : `<span class="badge">Unchanged</span>`;
-      const rebootBadge = item.needs_reboot ? `<span class="badge">Restart</span>` : "";
-
-      const valuesHtml = isUnchanged
-        ? `<div class="diff-values">
-             <span class="diff-val-now">Current &amp; Backup: ${escapeHtml(item.current_value)}</span>
-           </div>`
-        : `<div class="diff-values">
-             <span class="diff-val-now">Now: ${escapeHtml(item.current_value)}</span>
-             <span class="diff-arrow">&rarr;</span>
-             <span class="diff-val-backup">Backup: ${escapeHtml(item.backup_value)}</span>
-           </div>`;
-
-      return `
-        <label class="diff-row status-${escapeHtml(item.status)}">
-          <input type="checkbox" class="diff-check" data-key="${escapeHtml(item.key)}" ${isChecked ? "checked" : ""} ${isUnchanged ? "disabled" : ""} />
-          <div>
-            <div class="diff-row-head">
-              <span class="diff-row-title">${escapeHtml(item.label)}</span>
-              <div class="diff-row-badges">
-                <span class="badge">${escapeHtml(item.category)}</span>
-                ${statusBadge}
-                ${rebootBadge}
-              </div>
-            </div>
-            ${valuesHtml}
-          </div>
-        </label>`;
-    })
-    .join("");
-
-  containerEl.querySelectorAll(".diff-check").forEach((chk) => {
-    chk.addEventListener("change", (e) => {
-      const key = e.target.dataset.key;
-      if (e.target.checked) selectedSet.add(key);
-      else selectedSet.delete(key);
-      if (onToggle) onToggle();
+function wireTweakCheckboxes(container) {
+  container.querySelectorAll(".tweak-chk").forEach((chk) => {
+    chk.addEventListener("change", async (e) => {
+      const id = e.target.dataset.id, enable = e.target.checked;
+      e.target.disabled = true;
+      try {
+        const res = await invoke("toggle_setting", { id, enable });
+        res.steps.forEach((s) => appendLog(s.status, s.category, s.message));
+        showToast(res.steps[0]?.message || `${id} updated`, res.success ? "ok" : "error");
+        if (!res.success) e.target.checked = !enable;
+        if (res.needs_reboot) $("reboot-banner").classList.remove("hidden");
+        await refreshTweaks();
+        await refreshBackupInfo();
+      } catch (err) { e.target.checked = !enable; showToast(String(err), "error"); }
+      finally { e.target.disabled = false; }
     });
   });
 }
 
-function buildStatsBadgesHtml(rep) {
-  const extCls = rep.external_changed_count > 0 ? "warn" : "";
-  return `
-    <span class="badge ok">${rep.voltopt_changed_count} VoltOpt</span>
-    <span class="badge ${extCls}">${rep.external_changed_count} External</span>
-    <span class="badge">${rep.unchanged_count} Unchanged</span>
-  `;
-}
-
-function buildExternalWarningText(count) {
-  return `${count} setting(s) differ from your backup but do not match what VoltOpt set — likely modified by a Windows feature update, driver install, or OEM utility. They are unchecked by default so Restore will not silently overwrite newer values. Review and check any you still want to revert.`;
-}
-
-// Inline Backup Diff & Change Audit
-function updateAuditRestoreButton() {
-  const btn = $("btn-audit-restore-selected");
-  if (!btn) return;
-  const count = state.auditSelectedKeys.size;
-  const label = btn.querySelector(".btn-label");
-  if (label) label.textContent = `Restore Selected (${count})`;
-  btn.disabled = count === 0 || state.busy;
-}
-
-function renderInlineDiff() {
-  const rep = state.diffReport;
-  const listEl = $("audit-diff-list");
-  const statsEl = $("audit-diff-stats");
-  const warnEl = $("audit-diff-warning");
-
-  if (!rep) {
-    listEl.innerHTML = `<div class="muted small">Click "Refresh Diff" to compare current Windows settings against your backup snapshot.</div>`;
-    return;
-  }
-
-  if (!rep.has_backup) {
-    statsEl.innerHTML = `<span class="badge warn">No backup snapshot yet</span>`;
-    warnEl.classList.add("hidden");
-    listEl.innerHTML = `<div class="muted small">No backup.json exists yet. Click "Save Backup Now" or apply a tweak to capture your baseline snapshot first.</div>`;
-    updateAuditRestoreButton();
-    return;
-  }
-
-  statsEl.innerHTML = buildStatsBadgesHtml(rep);
-
-  if (rep.external_changed_count > 0) {
-    warnEl.textContent = buildExternalWarningText(rep.external_changed_count);
-    warnEl.classList.remove("hidden");
-  } else {
-    warnEl.classList.add("hidden");
-  }
-
-  let filtered = rep.items;
-  if (state.auditDiffFilter === "changed") {
-    filtered = rep.items.filter((i) => i.status !== "unchanged");
-  } else if (state.auditDiffFilter === "voltopt") {
-    filtered = rep.items.filter((i) => i.status === "voltopt");
-  } else if (state.auditDiffFilter === "external") {
-    filtered = rep.items.filter((i) => i.status === "external");
-  }
-
-  if (filtered.length === 0 && state.auditDiffFilter === "changed") {
-    listEl.innerHTML = `<div class="muted small">All ${rep.unchanged_count} backed-up settings currently match your original snapshot.</div>`;
-  } else {
-    renderDiffRows(listEl, filtered, state.auditSelectedKeys, updateAuditRestoreButton);
-  }
-  updateAuditRestoreButton();
-}
-
-async function refreshInlineDiff() {
+async function refreshTweaks() {
   if (!invoke) return;
-  setBtnLoading("btn-refresh-diff", true, "Comparing...");
-  try {
-    const rep = await invoke("get_undo_diff");
-    state.diffReport = rep;
-    state.auditSelectedKeys = new Set(
-      rep.items.filter((i) => i.selected_by_default).map((i) => i.key)
-    );
-    renderInlineDiff();
-  } catch (err) {
-    $("audit-diff-list").innerHTML = `<div class="muted small">Failed to load diff: ${escapeHtml(err)}</div>`;
-  } finally {
-    setBtnLoading("btn-refresh-diff", false);
-  }
+  const snap = await invoke("get_tweak_statuses");
+  state.tweaks = snap.items;
+  $("gaming-score").textContent = snap.score;
+  $("score-ring").className = `score-ring ${snap.score >= 85 ? "high" : snap.score >= 55 ? "mid" : "low"}`;
+  $("score-summary").textContent = `${snap.optimal_count} of ${snap.total_count} core optimizations active · VBS: ${snap.vbs_running ? "Running" : "Off"}`;
+  $("tweak-count-badge").textContent = `${snap.optimal_count} / ${snap.total_count} optimal`;
+
+  const renderInto = (elId, list) => {
+    const el = $(elId);
+    if (!el) return;
+    el.innerHTML = list.map(buildTweakCardHtml).join("");
+    wireTweakCheckboxes(el);
+  };
+  const filtered = state.activeCategory === "All" ? state.tweaks : state.tweaks.filter((t) => t.category === state.activeCategory);
+  renderInto("manual-tweaks-list", filtered);
+  renderInto("cpu-tweaks-list", state.tweaks.filter((t) => t.category === "CPU & Power"));
+  renderInto("gpu-tweaks-list", state.tweaks.filter((t) => t.category === "GPU & Gaming"));
+  renderInto("thermal-tweaks-list", state.tweaks.filter((t) => t.id === "cool_mode" || t.id === "cstates"));
+  renderInto("net-tweaks-list", state.tweaks.filter((t) => t.category === "Network"));
 }
 
-// Pre-Undo Diff Confirmation Modal
-function updateModalConfirmButton() {
-  const btn = $("btn-confirm-undo-modal");
-  const footNote = $("undo-modal-foot-note");
-  const label = btn.querySelector(".btn-label");
-  const rep = state.diffReport;
-
-  if (!rep) {
-    btn.disabled = true;
-    return;
-  }
-
-  if (!rep.has_backup) {
-    if (label) label.textContent = "Restore Windows Defaults";
-    btn.disabled = state.busy;
-    footNote.textContent = "No backup.json found — will apply clean Windows 11 defaults.";
-    return;
-  }
-
-  const count = state.modalSelectedKeys.size;
-  if (label) label.textContent = `Restore Selected (${count})`;
-  btn.disabled = count === 0 || state.busy;
-
-  const extSelected = rep.items.filter(
-    (i) => i.status === "external" && state.modalSelectedKeys.has(i.key)
-  ).length;
-  if (extSelected > 0) {
-    footNote.textContent = `Includes ${extSelected} externally-modified setting(s) you opted to overwrite.`;
-  } else if (count > 0) {
-    footNote.textContent = `${count} setting(s) will be reverted to your backup snapshot.`;
-  } else {
-    footNote.textContent = "Select at least one setting to restore, or click Cancel.";
-  }
-}
-
-function renderUndoModalBody() {
-  const rep = state.diffReport;
-  const bodyEl = $("undo-modal-body");
-  const toolbarEl = $("undo-modal-toolbar");
-  const statsEl = $("undo-modal-stats");
-  const warnEl = $("undo-modal-warning");
-  const subEl = $("undo-modal-sub");
-
-  if (!rep) return;
-
-  if (!rep.has_backup) {
-    subEl.textContent = "No baseline backup snapshot found on this laptop.";
-    toolbarEl.classList.add("hidden");
-    warnEl.textContent =
-      "No backup.json exists yet. Proceeding will restore clean Windows 11 defaults (Balanced power plan, DHCP DNS, RSC ON, System Managed Pagefile, and Hypervisor Auto).";
-    warnEl.classList.remove("hidden");
-    bodyEl.innerHTML = `<div class="muted small">Tip: In the future, VoltOpt automatically saves a snapshot before your first tweak so you can see a per-setting diff here.</div>`;
-    updateModalConfirmButton();
-    return;
-  }
-
-  subEl.textContent = `Backup for ${rep.backup_laptop_model || "this laptop"} · captured ${rep.backup_created_at || ""}`;
-  toolbarEl.classList.remove("hidden");
-  statsEl.innerHTML = buildStatsBadgesHtml(rep);
-
-  if (rep.external_changed_count > 0) {
-    warnEl.textContent = buildExternalWarningText(rep.external_changed_count);
-    warnEl.classList.remove("hidden");
-  } else {
-    warnEl.classList.add("hidden");
-  }
-
-  const visibleItems = state.modalShowUnchanged
-    ? rep.items
-    : rep.items.filter((i) => i.status !== "unchanged");
-
-  if (visibleItems.length === 0) {
-    bodyEl.innerHTML = `<div class="muted small">Everything already matches your saved backup (${rep.unchanged_count} settings checked). Toggle "Show unchanged" to inspect all backed-up values.</div>`;
-  } else {
-    renderDiffRows(bodyEl, visibleItems, state.modalSelectedKeys, updateModalConfirmButton);
-  }
-  updateModalConfirmButton();
-}
-
-async function openUndoDiffModal(sourceBtnId) {
-  if (!invoke || state.busy) return;
-  state.modalSourceBtnId = sourceBtnId;
-  state.modalShowUnchanged = false;
-  $("chk-modal-show-unchanged").checked = false;
-
-  const modal = $("undo-diff-modal");
-  modal.classList.remove("hidden");
-  $("undo-modal-sub").textContent = "Comparing live Windows settings against your saved backup...";
-  $("undo-modal-toolbar").classList.add("hidden");
-  $("undo-modal-warning").classList.add("hidden");
-  $("undo-modal-body").innerHTML = `<div class="muted small">Scanning current settings...</div>`;
-  $("undo-modal-foot-note").textContent = "";
-  $("btn-confirm-undo-modal").disabled = true;
-
-  try {
-    const rep = await invoke("get_undo_diff");
-    state.diffReport = rep;
-    state.modalSelectedKeys = new Set(
-      rep.items.filter((i) => i.selected_by_default).map((i) => i.key)
-    );
-    state.auditSelectedKeys = new Set(state.modalSelectedKeys);
-    renderUndoModalBody();
-    renderInlineDiff();
-  } catch (err) {
-    $("undo-modal-body").innerHTML = `<div class="muted small">Failed to compare settings: ${escapeHtml(err)}</div>`;
-  }
-}
-
-function closeUndoDiffModal() {
-  if (state.busy) return;
-  $("undo-diff-modal").classList.add("hidden");
-}
-
-// Execute Selective or Full Undo
-async function executeUndo(selectedKeys, triggerBtnId, closeModalAfter = false) {
-  if (!invoke || state.busy) return;
-  state.busy = true;
-  setBtnLoading(triggerBtnId, true, "Restoring...");
-  clearLog();
-  appendLog(
-    "info",
-    "Undo",
-    selectedKeys
-      ? `Restoring ${selectedKeys.length} selected setting(s) from laptop backup...`
-      : "Restoring Windows defaults..."
-  );
-
-  try {
-    const res = await invoke("undo_optimizations", { selectedKeys });
-    res.steps.forEach((s) => appendLog(s.status, s.category, s.message));
-    if (res.success) {
-      showToast("Selected backup settings restored! Restart recommended.", "ok");
-      if (res.needs_reboot) $("reboot-banner").classList.remove("hidden");
-      if (closeModalAfter) $("undo-diff-modal").classList.add("hidden");
-    } else {
-      showToast(res.steps[0]?.message || "Run as Administrator to restore backup", "error");
-    }
-    await refreshTweakStatuses();
-    await refreshBackupInfo();
-    await refreshInlineDiff();
-  } catch (err) {
-    appendLog("error", "Undo", String(err));
-    showToast(`Restore failed: ${err}`, "error");
-  } finally {
-    setBtnLoading(triggerBtnId, false);
-    state.busy = false;
-    updateAuditRestoreButton();
-    updateModalConfirmButton();
-  }
-}
-
-// Deep Audit
-async function handleDeepAudit() {
-  if (!invoke || state.busy) return;
-  state.busy = true;
-  setBtnLoading("btn-run-audit", true, "Scanning...");
-  $("audit-raw").textContent = "Running full offline hardware, OS, SMART, Battery & Event Log audit...";
-  $("audit-findings").innerHTML = `<div class="muted small">Scanning laptop... please wait a few seconds.</div>`;
-
-  try {
-    const rep = await invoke("run_deep_audit");
-    state.lastAuditText = rep.raw_report;
-    $("audit-meta").textContent = `${rep.computer_name} · ${rep.os_summary} · ${rep.hardware_summary}`;
-    $("audit-raw").textContent = rep.raw_report;
-    $("btn-copy-audit").disabled = false;
-    $("btn-save-audit").disabled = false;
-
-    const list = $("audit-findings");
-    if (rep.findings.length === 0) {
-      list.innerHTML = `<div class="finding-row"><span class="badge ok">CLEAN</span><span>All checked settings are optimal with 0 issues detected.</span></div>`;
-    } else {
-      list.innerHTML = rep.findings
-        .map((f) => {
-          const cls = f.severity === "HIGH" || f.severity === "CRITICAL" ? "high" : f.severity === "WARN" ? "warn" : "ok";
-          return `<div class="finding-row"><span class="badge ${cls}">${escapeHtml(f.severity)}</span><strong>${escapeHtml(f.category)}</strong><span>${escapeHtml(f.message)}</span></div>`;
-        })
-        .join("");
-    }
-    showToast(`Audit complete (${rep.findings.length} finding(s))`, "ok");
-  } catch (err) {
-    $("audit-raw").textContent = `Audit failed: ${err}`;
-    showToast(`Audit error: ${err}`, "error");
-  } finally {
-    setBtnLoading("btn-run-audit", false);
-    state.busy = false;
-  }
-}
-
-// Wire Events
-$("btn-apply-all").addEventListener("click", () => handleApplyAll("btn-apply-all"));
-$("btn-tweaks-apply-all").addEventListener("click", () => handleApplyAll("btn-tweaks-apply-all"));
-$("btn-undo-all").addEventListener("click", () => openUndoDiffModal("btn-undo-all"));
-$("btn-backup-undo-all").addEventListener("click", () => openUndoDiffModal("btn-backup-undo-all"));
-
-// Inline Audit Diff Events
-document.querySelectorAll("#audit-diff-filters .filter-pill").forEach((pill) => {
-  pill.addEventListener("click", () => {
-    document.querySelectorAll("#audit-diff-filters .filter-pill").forEach((p) => p.classList.remove("active"));
-    pill.classList.add("active");
-    state.auditDiffFilter = pill.dataset.diffFilter;
-    renderInlineDiff();
+document.querySelectorAll("#tweak-cat-pills .filter-pill").forEach((p) => {
+  p.addEventListener("click", () => {
+    document.querySelectorAll("#tweak-cat-pills .filter-pill").forEach((x) => x.classList.remove("active"));
+    p.classList.add("active");
+    state.activeCategory = p.dataset.cat;
+    refreshTweaks();
   });
 });
 
+async function loadProfileAndGuide() {
+  if (!invoke) return;
+  const p = await invoke("get_laptop_profile");
+  state.profile = p;
+  $("page-subtitle").textContent = `${p.manufacturer} ${p.model} · ${p.cpu_vendor} ${p.physical_cores}C/${p.logical_threads}T · ${p.primary_gpu_name} · ${p.display_resolution} @ ${p.display_refresh_hz}Hz`;
+  $("cpu-profile-box").innerHTML = `<div class="row-item"><span>Processor</span><strong>${esc(p.cpu_vendor)} · ${p.physical_cores} Cores / ${p.logical_threads} Threads</strong></div>`;
+  $("gpu-profile-box").innerHTML = `<div class="row-item"><span>Primary GPU</span><strong>${esc(p.primary_gpu_name)} (${esc(p.primary_gpu_vendor)})</strong></div><div class="row-item"><span>Display</span><span class="mono">${esc(p.display_resolution)} @ ${p.display_refresh_hz}Hz</span></div>`;
+
+  const guide = await invoke("get_gaming_guide");
+  $("dynamic-guide-grid").innerHTML = guide.map((s) => `<article class="panel"><h3>${esc(s.title)}</h3><p class="muted small">${esc(s.subtitle)}</p><ul class="guide-list">${s.tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></article>`).join("");
+}
+
+// 3. Gaming Center
+async function loadGamingMode() {
+  const s = await invoke("get_gaming_mode_state");
+  $("btn-gm-stop").classList.toggle("hidden", !s.active);
+  $("gm-status-box").innerHTML = s.active
+    ? `<div><strong>Gaming Mode ACTIVE (${esc(s.profile)})</strong> since ${esc(s.started_at || "")}<div class="muted small">${s.changes_summary.map(esc).join(" · ")}</div></div><span class="badge ok">Active</span>`
+    : `<span class="muted">Gaming Mode is inactive. Choose a profile and click Activate before launching a game.</span>`;
+}
+async function loadGames() {
+  const games = await invoke("get_detected_games");
+  if (games.length === 0) {
+    $("games-library").innerHTML = `<div style="text-align:center;padding:18px;"><img src="assets/empty-games.svg" width="180" alt=""/><p class="muted small">No Steam or Epic Games manifests detected on default paths.</p></div>`;
+    return;
+  }
+  $("games-library").innerHTML = games.map((g) => `
+    <div class="row-item">
+      <div class="row-main"><div class="row-title">${esc(g.name)} <span class="badge">${esc(g.launcher)}</span></div><div class="row-sub mono">${esc(g.install_dir)}</div></div>
+      <select class="input-box game-prof-sel" data-id="${esc(g.id)}">
+        <option ${g.profile === "Balanced" ? "selected" : ""}>Balanced</option>
+        <option ${g.profile === "Competitive" ? "selected" : ""}>Competitive</option>
+        <option ${g.profile === "Quality" ? "selected" : ""}>Quality</option>
+      </select>
+    </div>`).join("");
+  $("games-library").querySelectorAll(".game-prof-sel").forEach((sel) => {
+    sel.addEventListener("change", async (e) => {
+      await invoke("set_game_profile", { gameId: e.target.dataset.id, profile: e.target.value });
+      showToast(`Saved ${e.target.value} profile`, "ok");
+    });
+  });
+}
+$("btn-games-refresh").addEventListener("click", loadGames);
+$("btn-gm-start").addEventListener("click", async () => {
+  const profile = $("gm-profile").value;
+  await invoke("start_gaming_mode", { profile, gameName: null });
+  showToast(`Gaming Mode (${profile}) activated`, "ok");
+  appendLog("ok", "Gaming Mode", `Activated ${profile} profile.`);
+  loadGamingMode();
+});
+$("btn-gm-stop").addEventListener("click", async () => {
+  await invoke("stop_gaming_mode");
+  showToast("Gaming Mode ended — temporary changes restored", "ok");
+  appendLog("ok", "Gaming Mode", "Ended session and restored previous state.");
+  loadGamingMode();
+});
+
+// 4. RAM Booster
+async function loadRamOverview() {
+  const m = await invoke("get_ram_overview");
+  $("ram-cards").innerHTML = `
+    <div class="metric-card"><div class="metric-label">Total RAM</div><div class="metric-value mono">${m.total_gb} GB</div></div>
+    <div class="metric-card"><div class="metric-label">Used RAM</div><div class="metric-value mono">${m.used_gb} GB</div></div>
+    <div class="metric-card"><div class="metric-label">Available</div><div class="metric-value mono">${m.available_gb} GB</div></div>
+    <div class="metric-card"><div class="metric-label">Cached / Pressure</div><div class="metric-value mono">${m.cached_gb} GB · ${m.pressure_pct}%</div></div>`;
+  if (state.ramBeforeGb !== null) {
+    const diff = (state.ramBeforeGb - m.used_gb).toFixed(2);
+    $("ram-compare").textContent = `Before snapshot: ${state.ramBeforeGb} GB used → Now: ${m.used_gb} GB used (Delta: ${diff >= 0 ? "-" + diff : "+" + Math.abs(diff)} GB)`;
+  }
+  $("ram-proc-table").innerHTML = `<table><thead><tr><th>Process</th><th>PID</th><th>RAM</th><th>Action</th></tr></thead><tbody>${m.top_processes.map((p) => `
+    <tr><td><strong>${esc(p.name)}</strong> ${p.protected ? `<span class="badge">System</span>` : ""}</td><td class="mono">${p.pid}</td><td class="mono">${p.memory_mb} MB</td>
+    <td>${p.protected ? `<span class="muted small">Protected</span>` : `<button class="btn btn-danger-outline btn-xs ram-close" data-pid="${p.pid}" type="button">Close App</button>`}</td></tr>`).join("")}</tbody></table>`;
+  $("ram-proc-table").querySelectorAll(".ram-close").forEach((b) => b.addEventListener("click", async () => {
+    try { const msg = await invoke("close_process", { pid: Number(b.dataset.pid) }); showToast(msg, "ok"); appendLog("ok", "RAM", msg); loadRamOverview(); }
+    catch (e) { showToast(String(e), "error"); }
+  }));
+}
+$("btn-ram-refresh").addEventListener("click", loadRamOverview);
+$("btn-ram-snap").addEventListener("click", async () => {
+  const m = await invoke("get_ram_overview");
+  state.ramBeforeGb = m.used_gb;
+  $("ram-compare").textContent = `Recorded Before Snapshot: ${m.used_gb} GB used (${m.pressure_pct}% pressure). Close unneeded apps and click Refresh to compare.`;
+});
+
+// 5. Benchmarks
+async function loadBenchHistory() {
+  const list = await invoke("get_benchmark_history");
+  const base = list.find((r) => r.is_baseline);
+  if (base && list.length >= 2 && list[0].id !== base.id) {
+    const cur = list[0];
+    const cpuDelta = (((cur.cpu_score - base.cpu_score) / Math.max(1, base.cpu_score)) * 100).toFixed(1);
+    $("bench-delta").textContent = `Latest (${cur.label}) vs Baseline (${base.label}): CPU Score ${base.cpu_score} → ${cur.cpu_score} (${cpuDelta >= 0 ? "+" : ""}${cpuDelta}%) · Mem ${base.mem_mb_per_sec} → ${cur.mem_mb_per_sec} MB/s`;
+  }
+  $("bench-history").innerHTML = list.length === 0
+    ? `<div class="muted small" style="padding:12px;">No benchmarks recorded yet.</div>`
+    : `<table><thead><tr><th>Label</th><th>Time</th><th>CPU Score</th><th>Memory MB/s</th><th>Disk W / R MB/s</th><th>RAM %</th></tr></thead><tbody>${list.map((r) => `
+      <tr><td><strong>${esc(r.label)}</strong> ${r.is_baseline ? `<span class="badge ok">Baseline</span>` : ""}</td><td class="mono small">${esc(r.timestamp)}</td><td class="mono">${r.cpu_score} (${r.cpu_ms}ms)</td><td class="mono">${r.mem_mb_per_sec}</td><td class="mono">${r.disk_write_mb_s} / ${r.disk_read_mb_s}</td><td class="mono">${r.ram_used_pct}%</td></tr>`).join("")}</tbody></table>`;
+}
+async function execBench(isBaseline, btnId) {
+  setBtnLoading(btnId, true, "Running...");
+  try {
+    const r = await invoke("run_benchmark", { label: $("bench-label").value.trim(), isBaseline });
+    showToast(`Benchmark complete: CPU Score ${r.cpu_score}, Mem ${r.mem_mb_per_sec} MB/s`, "ok");
+    appendLog("ok", "Benchmark", `${r.label}: CPU ${r.cpu_score}, Mem ${r.mem_mb_per_sec} MB/s`);
+    await loadBenchHistory();
+  } catch (e) { showToast(String(e), "error"); } finally { setBtnLoading(btnId, false); }
+}
+$("btn-bench-base").addEventListener("click", () => execBench(true, "btn-bench-base"));
+$("btn-bench-run").addEventListener("click", () => execBench(false, "btn-bench-run"));
+
+// 9. Network Ping
+$("btn-ping").addEventListener("click", async () => {
+  setBtnLoading("btn-ping", true, "Pinging...");
+  try {
+    const res = await invoke("run_ping_test");
+    $("net-ping-grid").innerHTML = res.map((r) => `<div class="cat-card"><strong>${esc(r.label)} (${esc(r.target)})</strong><div class="mono" style="font-size:18px;font-weight:800;">${r.avg_ms} ms</div><div class="muted small">Jitter ${r.jitter_ms}ms · Loss ${r.loss_pct}%</div></div>`).join("") || `<div class="muted small">Offline — no network gateway detected.</div>`;
+  } catch (e) { showToast(String(e), "error"); } finally { setBtnLoading("btn-ping", false); }
+});
+
+// 10. Storage Analyzer
+async function scanStorage() {
+  setBtnLoading("btn-st-scan", true, "Scanning...");
+  try {
+    const rep = await invoke("scan_storage_folder", { path: $("st-path").value.trim() });
+    state.stParent = rep.parent_path;
+    $("btn-st-up").disabled = !rep.parent_path;
+    $("st-summary").textContent = `${rep.path} — ${rep.total_files} files (${rep.total_fmt})`;
+    $("st-results").innerHTML = rep.entries.map((e) => `<div class="row-item ${e.is_dir ? "clickable" : ""}" ${e.is_dir ? `data-dir="${esc(e.full_path)}"` : ""}><div class="row-main"><div class="row-title">${e.is_dir ? "[DIR] " : ""}${esc(e.name)} <span class="badge mono">${e.pct.toFixed(1)}%</span></div><div class="bar-track" style="margin-top:4px;"><div class="bar-fill accent" style="width:${Math.min(100, Math.max(1, e.pct))}%"></div></div></div><span class="badge ok mono">${esc(e.size_fmt)}</span></div>`).join("");
+    $("st-results").querySelectorAll("[data-dir]").forEach((el) => el.addEventListener("click", () => { $("st-path").value = el.dataset.dir; scanStorage(); }));
+  } catch (e) { showToast(String(e), "error"); } finally { setBtnLoading("btn-st-scan", false); }
+}
+$("btn-st-scan").addEventListener("click", scanStorage);
+$("btn-st-up").addEventListener("click", () => { if (state.stParent) { $("st-path").value = state.stParent; scanStorage(); } });
+
+// 11. Startup
+async function loadStartup() {
+  const items = await invoke("get_startup_apps");
+  $("startup-list").innerHTML = items.map((e) => `<div class="row-item"><div class="row-main"><div class="row-title">${esc(e.name)} <span class="badge">${esc(e.scope_label)}</span></div><div class="row-sub mono">${esc(e.command)}</div></div><label class="switch"><input type="checkbox" class="st-sw" data-id="${esc(e.id)}" ${e.enabled ? "checked" : ""}/><span class="slider"></span></label></div>`).join("");
+  $("startup-list").querySelectorAll(".st-sw").forEach((c) => c.addEventListener("change", async (ev) => {
+    try { const m = await invoke("toggle_startup_app", { id: ev.target.dataset.id, enable: ev.target.checked }); showToast(m, "ok"); appendLog("ok", "Startup", m); }
+    catch (err) { ev.target.checked = !ev.target.checked; showToast(String(err), "error"); }
+  }));
+}
+$("btn-startup-refresh").addEventListener("click", loadStartup);
+
+// 12. Processes
+async function loadProcesses() {
+  state.allProcesses = await invoke("get_all_processes");
+  renderAllProcesses();
+}
+function renderAllProcesses() {
+  const q = ($("proc-search").value || "").toLowerCase();
+  const list = state.allProcesses.filter((p) => !q || p.name.toLowerCase().includes(q) || String(p.pid).includes(q));
+  $("all-proc-table").innerHTML = `<table><thead><tr><th>Process</th><th>PID</th><th>RAM</th><th>Action</th></tr></thead><tbody>${list.slice(0, 150).map((p) => `
+    <tr><td><strong>${esc(p.name)}</strong> ${p.high_resource ? `<span class="badge warn">High</span>` : ""} ${p.protected ? `<span class="badge">System</span>` : ""}</td><td class="mono">${p.pid}</td><td class="mono">${p.memory_mb} MB</td>
+    <td>${p.protected ? `<span class="muted small">Protected</span>` : `<button class="btn btn-danger-outline btn-xs pkill" data-pid="${p.pid}" type="button">End Task</button>`}</td></tr>`).join("")}</tbody></table>`;
+  $("all-proc-table").querySelectorAll(".pkill").forEach((b) => b.addEventListener("click", async () => {
+    try { const m = await invoke("close_process", { pid: Number(b.dataset.pid) }); showToast(m, "ok"); loadProcesses(); }
+    catch (e) { showToast(String(e), "error"); }
+  }));
+}
+$("btn-proc-refresh").addEventListener("click", loadProcesses);
+$("proc-search").addEventListener("input", renderAllProcesses);
+
+// 13. PC Cleaner
+async function scanCleaner() {
+  setBtnLoading("btn-clean-scan", true, "Scanning...");
+  try {
+    const rep = await invoke("scan_cleaner_junk");
+    $("btn-clean-run").disabled = rep.total_files === 0;
+    $("clean-cats").innerHTML = rep.categories.map((c) => `<label class="cat-card ${state.cleanSelected.has(c.id) ? "selected" : ""}"><div class="cat-card-top"><strong>${esc(c.label)}</strong><input type="checkbox" class="cc-chk" data-id="${esc(c.id)}" ${state.cleanSelected.has(c.id) ? "checked" : ""}/></div><div class="mono" style="font-size:16px;font-weight:800;">${esc(c.total_fmt)}</div><div class="muted small">${c.file_count} file(s)</div></label>`).join("");
+    $("clean-cats").querySelectorAll(".cc-chk").forEach((c) => c.addEventListener("change", (e) => {
+      if (e.target.checked) state.cleanSelected.add(e.target.dataset.id); else state.cleanSelected.delete(e.target.dataset.id);
+      e.target.closest(".cat-card").classList.toggle("selected", e.target.checked);
+    }));
+  } catch (e) { showToast(String(e), "error"); } finally { setBtnLoading("btn-clean-scan", false); }
+}
+$("btn-clean-scan").addEventListener("click", scanCleaner);
+$("btn-clean-run").addEventListener("click", async () => {
+  setBtnLoading("btn-clean-run", true, "Cleaning...");
+  try {
+    const res = await invoke("clean_cleaner_junk", { categories: Array.from(state.cleanSelected) });
+    showToast(res.message, "ok"); appendLog("ok", "Cleaner", res.message); scanCleaner();
+  } catch (e) { showToast(String(e), "error"); } finally { setBtnLoading("btn-clean-run", false); }
+});
+
+// 14. Windows Tools
+document.querySelectorAll(".win-tool").forEach((b) => b.addEventListener("click", async () => {
+  try { const m = await invoke("open_win_tool", { tool: b.dataset.tool }); showToast(m, "ok"); appendLog("ok", "Tools", m); }
+  catch (e) { showToast(String(e), "error"); }
+}));
+
+// 15. Drivers
+$("btn-drv-refresh").addEventListener("click", async () => {
+  setBtnLoading("btn-drv-refresh", true, "Scanning...");
+  try {
+    const list = await invoke("get_driver_inventory");
+    $("drivers-table").innerHTML = `<table><thead><tr><th>Class</th><th>Device</th><th>Vendor</th><th>Version</th><th>Date</th></tr></thead><tbody>${list.map((d) => `<tr><td><span class="badge">${esc(d.device_class)}</span></td><td><strong>${esc(d.device_name)}</strong></td><td class="muted">${esc(d.manufacturer)}</td><td class="mono">${esc(d.version)}</td><td class="mono">${esc(d.date)}</td></tr>`).join("")}</tbody></table>`;
+  } catch (e) { showToast(String(e), "error"); } finally { setBtnLoading("btn-drv-refresh", false); }
+});
+
+// 17. Security
+async function loadSecurity() {
+  const s = await invoke("get_security_center");
+  $("sec-info").innerHTML = `<div class="row-item"><span>Microsoft Defender</span><span class="badge ${s.defender_enabled ? "ok" : "high"}">${s.defender_enabled ? "Active" : "Inactive"}</span></div>
+    <div class="row-item"><span>Real-Time Protection</span><span class="badge ${s.realtime_protection ? "ok" : "high"}">${s.realtime_protection ? "ON" : "OFF"}</span></div>
+    <div class="row-item"><span>Definition Age</span><span class="mono">${s.signature_age_days >= 0 ? s.signature_age_days + " day(s)" : "N/A"}</span></div>`;
+  $("sec-fw").innerHTML = `<div class="row-item"><span>Firewall (Dom / Pri / Pub)</span><span class="badge ok">${s.firewall_domain ? "ON" : "OFF"} / ${s.firewall_private ? "ON" : "OFF"} / ${s.firewall_public ? "ON" : "OFF"}</span></div>
+    <div class="row-item"><span>Secure Boot</span><span class="badge ${s.secure_boot ? "ok" : "warn"}">${s.secure_boot ? "Enabled" : "Off / Unknown"}</span></div>
+    <div class="row-item"><span>Windows Update Service</span><span class="badge">${esc(s.windows_update_service)}</span></div>`;
+}
+$("btn-sec-refresh").addEventListener("click", loadSecurity);
+$("btn-def-quick").addEventListener("click", async () => {
+  setBtnLoading("btn-def-quick", true, "Scanning...");
+  try { const m = await invoke("run_security_defender", { action: "quick_scan" }); showToast(m, "ok"); loadSecurity(); }
+  catch (e) { showToast(String(e), "error"); } finally { setBtnLoading("btn-def-quick", false); }
+});
+$("btn-def-update").addEventListener("click", async () => {
+  setBtnLoading("btn-def-update", true, "Updating...");
+  try { const m = await invoke("run_security_defender", { action: "update_defs" }); showToast(m, "ok"); loadSecurity(); }
+  catch (e) { showToast(String(e), "error"); } finally { setBtnLoading("btn-def-update", false); }
+});
+
+// 18. Restore Center (Backup + Diff-Before-Undo + Restore Points)
+async function refreshBackupInfo() {
+  const info = await invoke("get_backup_info");
+  $("backup-pill").textContent = info.exists ? "Backup Saved" : "Auto-Backup Ready";
+  $("backup-pill").className = `badge ${info.exists ? "ok" : ""}`;
+  $("backup-status-badge").textContent = info.exists ? "Active" : "None";
+  $("bk-model").textContent = info.laptop_model || "Current PC";
+  $("bk-date").textContent = info.created_at || "Auto-saved before first tweak";
+  $("bk-counts").textContent = `${info.adapters_count} adapter(s) · ${info.services_count} service(s)`;
+  $("bk-path").textContent = info.path;
+}
+function renderDiffRows(container, items, selSet, onChange) {
+  container.innerHTML = items.map((i) => `<label class="diff-row status-${esc(i.status)}"><input type="checkbox" class="dchk" data-k="${esc(i.key)}" ${selSet.has(i.key) ? "checked" : ""} ${i.status === "unchanged" ? "disabled" : ""}/><div><strong>${esc(i.label)}</strong> <span class="badge ${i.status === "external" ? "warn" : "ok"}">${esc(i.status)}</span><div class="mono small muted">Now: ${esc(i.current_value)} → Backup: ${esc(i.backup_value)}</div></div></label>`).join("") || `<div class="muted small">All backed-up settings match your original snapshot.</div>`;
+  container.querySelectorAll(".dchk").forEach((c) => c.addEventListener("change", (e) => {
+    if (e.target.checked) selSet.add(e.target.dataset.k); else selSet.delete(e.target.dataset.k);
+    onChange();
+  }));
+}
+async function refreshInlineDiff() {
+  const rep = await invoke("get_undo_diff");
+  state.diffReport = rep;
+  state.auditSel = new Set(rep.items.filter((i) => i.selected_by_default).map((i) => i.key));
+  $("audit-diff-warning").classList.toggle("hidden", rep.external_changed_count === 0);
+  $("audit-diff-warning").textContent = `${rep.external_changed_count} setting(s) changed externally (Windows Update / driver / OEM) and are unchecked by default.`;
+  const upd = () => { $("btn-audit-restore-selected").textContent = `Restore Selected (${state.auditSel.size})`; $("btn-audit-restore-selected").disabled = state.auditSel.size === 0; };
+  renderDiffRows($("audit-diff-list"), rep.items.filter((i) => i.status !== "unchanged"), state.auditSel, upd);
+  upd();
+}
+async function openUndoModal() {
+  $("undo-diff-modal").classList.remove("hidden");
+  const rep = await invoke("get_undo_diff");
+  state.diffReport = rep;
+  state.modalSel = new Set(rep.items.filter((i) => i.selected_by_default).map((i) => i.key));
+  $("undo-modal-sub").textContent = rep.has_backup ? `Backup captured ${rep.backup_created_at || ""}` : "No backup snapshot — will restore Windows defaults.";
+  $("undo-modal-warning").classList.toggle("hidden", rep.external_changed_count === 0);
+  $("undo-modal-warning").textContent = `${rep.external_changed_count} external change(s) detected and unchecked by default.`;
+  const upd = () => { $("btn-confirm-undo-modal").textContent = rep.has_backup ? `Restore Selected (${state.modalSel.size})` : "Restore Defaults"; $("btn-confirm-undo-modal").disabled = rep.has_backup && state.modalSel.size === 0; };
+  renderDiffRows($("undo-modal-body"), rep.items.filter((i) => i.status !== "unchanged"), state.modalSel, upd);
+  upd();
+}
+$("btn-undo-all").addEventListener("click", openUndoModal);
+$("btn-backup-undo-all").addEventListener("click", openUndoModal);
+$("btn-close-undo-modal").addEventListener("click", () => $("undo-diff-modal").classList.add("hidden"));
+$("btn-cancel-undo-modal").addEventListener("click", () => $("undo-diff-modal").classList.add("hidden"));
+$("btn-confirm-undo-modal").addEventListener("click", async () => {
+  const keys = state.diffReport?.has_backup ? Array.from(state.modalSel) : null;
+  const res = await invoke("undo_optimizations", { selectedKeys: keys });
+  res.steps.forEach((s) => appendLog(s.status, s.category, s.message));
+  showToast(res.success ? "Selected settings restored!" : "Admin required to restore", res.success ? "ok" : "error");
+  $("undo-diff-modal").classList.add("hidden");
+  refreshTweaks(); refreshInlineDiff();
+});
+$("btn-audit-restore-selected").addEventListener("click", async () => {
+  const res = await invoke("undo_optimizations", { selectedKeys: Array.from(state.auditSel) });
+  res.steps.forEach((s) => appendLog(s.status, s.category, s.message));
+  showToast(res.success ? "Selected settings restored!" : "Admin required", res.success ? "ok" : "error");
+  refreshTweaks(); refreshInlineDiff();
+});
 $("btn-refresh-diff").addEventListener("click", refreshInlineDiff);
-$("btn-audit-restore-selected").addEventListener("click", () => {
-  const keys = Array.from(state.auditSelectedKeys);
-  if (keys.length > 0) executeUndo(keys, "btn-audit-restore-selected", false);
+$("btn-save-backup-now").addEventListener("click", async () => { await invoke("create_backup_now"); showToast("Backup snapshot saved!", "ok"); refreshBackupInfo(); });
+$("btn-export-backup").addEventListener("click", async () => { const p = await invoke("export_backup_file"); showToast(`Exported backup to ${p}`, "ok"); });
+
+async function loadRestorePoints() {
+  const pts = await invoke("get_system_restore_points");
+  $("rp-list").innerHTML = pts.map((p) => `<div class="row-item"><span>#${p.sequence_number} · ${esc(p.description)}</span><span class="mono small muted">${esc(p.created_at)}</span></div>`).join("") || `<div class="muted small">No restore points returned (Admin may be required).</div>`;
+}
+$("btn-rp-refresh").addEventListener("click", loadRestorePoints);
+$("btn-rp-create").addEventListener("click", async () => {
+  setBtnLoading("btn-rp-create", true, "Creating...");
+  try { const m = await invoke("create_system_restore_point", { desc: $("rp-desc").value.trim() }); showToast(m, "ok"); $("rp-desc").value = ""; loadRestorePoints(); }
+  catch (e) { showToast(String(e), "error"); } finally { setBtnLoading("btn-rp-create", false); }
 });
 
-// Undo Modal Events
-$("btn-close-undo-modal").addEventListener("click", closeUndoDiffModal);
-$("btn-cancel-undo-modal").addEventListener("click", closeUndoDiffModal);
-$("undo-diff-modal").addEventListener("click", (e) => {
-  if (e.target === $("undo-diff-modal")) closeUndoDiffModal();
-});
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && !$("undo-diff-modal").classList.contains("hidden")) {
-    closeUndoDiffModal();
-  }
-});
-
-$("btn-modal-sel-voltopt").addEventListener("click", () => {
-  if (!state.diffReport) return;
-  state.modalSelectedKeys = new Set(
-    state.diffReport.items.filter((i) => i.status === "voltopt").map((i) => i.key)
-  );
-  renderUndoModalBody();
-});
-$("btn-modal-sel-all").addEventListener("click", () => {
-  if (!state.diffReport) return;
-  state.modalSelectedKeys = new Set(
-    state.diffReport.items.filter((i) => i.status !== "unchanged").map((i) => i.key)
-  );
-  renderUndoModalBody();
-});
-$("btn-modal-sel-none").addEventListener("click", () => {
-  state.modalSelectedKeys.clear();
-  renderUndoModalBody();
-});
-$("chk-modal-show-unchanged").addEventListener("change", (e) => {
-  state.modalShowUnchanged = e.target.checked;
-  renderUndoModalBody();
-});
-$("btn-confirm-undo-modal").addEventListener("click", () => {
-  if (!state.diffReport) return;
-  const keys = state.diffReport.has_backup ? Array.from(state.modalSelectedKeys) : null;
-  executeUndo(keys, "btn-confirm-undo-modal", true);
-});
-
-$("btn-refresh-all").addEventListener("click", async () => {
-  setBtnLoading("btn-refresh-all", true, "Refreshing...");
-  await Promise.all([loadProfileAndGuide(), refreshTelemetry(), refreshTweakStatuses(), refreshBackupInfo()]);
-  setBtnLoading("btn-refresh-all", false);
-  showToast("Live status refreshed", "ok");
-});
-
-$("btn-ping").addEventListener("click", runPingTest);
-$("btn-run-audit").addEventListener("click", handleDeepAudit);
-
-$("btn-save-backup-now").addEventListener("click", async () => {
-  if (!invoke) return;
-  setBtnLoading("btn-save-backup-now", true, "Saving...");
+// 19. Deep Audit & Apply All
+async function applyAllCore(btnId) {
+  setBtnLoading(btnId, true, "Applying...");
   try {
-    await invoke("create_backup_now");
-    await refreshBackupInfo();
-    await refreshInlineDiff();
-    showToast("Fresh laptop settings backup saved!", "ok");
-  } catch (err) {
-    showToast(`Backup failed: ${err}`, "error");
-  } finally {
-    setBtnLoading("btn-save-backup-now", false);
-  }
-});
+    const res = await invoke("apply_optimizations", { options: { power_plan: true, gpu_gaming: true, memory: true, network: true, bloat_and_errors: true, cool_mode: false, disable_vbs: false } });
+    res.steps.forEach((s) => appendLog(s.status, s.category, s.message));
+    showToast(res.success ? "Best gaming settings applied!" : "Run as Administrator to apply", res.success ? "ok" : "error");
+    if (res.needs_reboot) $("reboot-banner").classList.remove("hidden");
+    refreshTweaks(); refreshBackupInfo();
+  } catch (e) { showToast(String(e), "error"); } finally { setBtnLoading(btnId, false); }
+}
+$("btn-apply-all").addEventListener("click", () => applyAllCore("btn-apply-all"));
+$("btn-tweaks-apply-all").addEventListener("click", () => applyAllCore("btn-tweaks-apply-all"));
 
-$("btn-export-backup").addEventListener("click", async () => {
-  if (!invoke) return;
-  setBtnLoading("btn-export-backup", true, "Exporting...");
+$("btn-run-audit").addEventListener("click", async () => {
+  setBtnLoading("btn-run-audit", true, "Scanning...");
   try {
-    const dest = await invoke("export_backup_file");
-    $("backup-export-note").textContent = `Exported to: ${dest}`;
-    showToast("Backup JSON exported!", "ok");
-  } catch (err) {
-    $("backup-export-note").textContent = String(err);
-    showToast(String(err), "warn");
-  } finally {
-    setBtnLoading("btn-export-backup", false);
-  }
+    const rep = await invoke("run_deep_audit");
+    state.lastAuditText = rep.raw_report;
+    $("audit-meta").textContent = `${rep.computer_name} · ${rep.os_summary}`;
+    $("audit-raw").textContent = rep.raw_report;
+    $("btn-save-audit").disabled = false;
+    $("audit-findings").innerHTML = rep.findings.map((f) => `<div class="row-item"><span><span class="badge">${esc(f.severity)}</span> <strong>${esc(f.category)}</strong> — ${esc(f.message)}</span></div>`).join("") || `<div class="row-item"><span class="badge ok">CLEAN</span> All checks optimal.</div>`;
+  } catch (e) { showToast(String(e), "error"); } finally { setBtnLoading("btn-run-audit", false); }
 });
-
-$("btn-copy-audit").addEventListener("click", async () => {
-  if (!state.lastAuditText) return;
-  try {
-    await navigator.clipboard.writeText(state.lastAuditText);
-    $("save-path-note").textContent = "Copied to clipboard!";
-    showToast("Audit report copied to clipboard", "ok");
-  } catch (err) {
-    showToast(`Copy failed: ${err}`, "error");
-  }
-});
-
 $("btn-save-audit").addEventListener("click", async () => {
-  if (!invoke || !state.lastAuditText) return;
-  try {
-    const saved = await invoke("save_audit_report", { reportText: state.lastAuditText });
-    $("save-path-note").textContent = `Saved: ${saved}`;
-    showToast("Audit report saved as .TXT", "ok");
-  } catch (err) {
-    showToast(`Save error: ${err}`, "error");
-  }
+  if (!state.lastAuditText) return;
+  const p = await invoke("save_audit_report", { reportText: state.lastAuditText });
+  showToast(`Saved report to ${p}`, "ok");
 });
 
-$("btn-relaunch-admin").addEventListener("click", async () => {
-  if (!invoke) return;
-  try {
-    await invoke("relaunch_as_admin");
-  } catch (err) {
-    showToast(`Admin elevation cancelled: ${err}`, "warn");
-  }
-});
-
-$("btn-open-github").addEventListener("click", async () => {
-  if (!invoke) return;
-  try {
-    await invoke("open_external_url", { url: "https://github.com/YounesBDz/voltopt" });
-    showToast("Opened github.com/YounesBDz/voltopt", "ok");
-  } catch (err) {
-    showToast(`Could not open browser: ${err}`, "warn");
-  }
-});
+// 20. Settings & Global
+function startPolling() {
+  if (state.pollTimer) clearInterval(state.pollTimer);
+  state.pollTimer = setInterval(refreshTelemetry, state.pollMs);
+}
+$("sel-poll").addEventListener("change", (e) => { state.pollMs = Number(e.target.value) || 2500; startPolling(); showToast(`Polling set to ${state.pollMs / 1000}s`, "ok"); });
+$("btn-refresh-all").addEventListener("click", () => { refreshTelemetry(); refreshTweaks(); });
+const openGh = () => invoke("open_external_url", { url: "https://github.com/YounesBDz/voltopt" });
+$("btn-open-github").addEventListener("click", openGh);
+$("btn-about-gh").addEventListener("click", openGh);
+$("btn-relaunch-admin").addEventListener("click", () => invoke("relaunch_as_admin").catch((e) => showToast(String(e), "error")));
 
 // Init
-loadProfileAndGuide().then(() => {
-  refreshTelemetry();
-  refreshTweakStatuses();
-  refreshBackupInfo();
-});
-setInterval(refreshTelemetry, 2500);
+loadProfileAndGuide();
+refreshTelemetry();
+refreshTweaks();
+refreshBackupInfo();
+startPolling();
