@@ -21,11 +21,18 @@ Snapshots your machine before changing anything, checks for external drift befor
 
 <p>
   <a href="https://github.com/YounesBDz/voltopt/releases/tag/v3.1.2"><img src="https://img.shields.io/badge/release-v3.1.2-F59E0B?style=flat&labelColor=1E2235" alt="v3.1.2" /></a>
+  <a href="https://github.com/YounesBDz/voltopt/releases"><img src="https://img.shields.io/github/downloads/YounesBDz/voltopt/total?style=flat&label=downloads&color=8B5CF6&labelColor=1E2235" alt="Total Downloads" /></a>
   <img src="https://img.shields.io/badge/Rust-Tauri%20v2-dea584?style=flat&logo=rust&logoColor=white&labelColor=1E2235" alt="Rust + Tauri v2" />
   <img src="https://img.shields.io/badge/Windows-10%20%2F%2011-0078D6?style=flat&logo=windows11&logoColor=white&labelColor=1E2235" alt="Windows 10/11" />
   <img src="https://img.shields.io/badge/Offline-100%25-10B981?style=flat&labelColor=1E2235" alt="100% Offline" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-3B82F6?style=flat&labelColor=1E2235" alt="MIT License" /></a>
   <a href="https://github.com/YounesBDz/voltopt/actions"><img src="https://img.shields.io/badge/build-GitHub%20Attested-10B981?style=flat&logo=githubactions&logoColor=white&labelColor=1E2235" alt="Verified Build" /></a>
+</p>
+
+<p>
+  <a href="https://github.com/YounesBDz/voltopt/releases/download/v3.1.2/voltopt.exe"><strong>Direct Download: voltopt.exe</strong></a> ·
+  <a href="https://github.com/YounesBDz/voltopt/releases/download/v3.1.2/VoltOpt-v3.1.2-Universal.zip"><strong>Portable ZIP (v3.1.2)</strong></a> ·
+  <a href="https://github.com/YounesBDz/voltopt/releases/download/v3.1.2/SHA256SUMS.txt"><strong>SHA256SUMS.txt</strong></a>
 </p>
 
 </div>
