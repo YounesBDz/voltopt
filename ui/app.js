@@ -1,4 +1,4 @@
-// VoltOpt v3.0.1 — Redesigned 20-Page Windows PC & Gaming Optimizer
+// VoltOpt v3.1.0 — Fast & Smooth 20-Page Windows PC & Gaming Optimizer
 // Author: YounesBDz (https://github.com/YounesBDz)
 // Repository: https://github.com/YounesBDz/voltopt
 // License: MIT
@@ -10,6 +10,7 @@ const state = {
   isAdmin: false,
   profile: null,
   tweaks: [],
+  activeView: "dashboard",
   activeCategory: "All",
   cpuHist: [],
   ramHist: [],
@@ -17,6 +18,8 @@ const state = {
   timeHist: [],
   pollMs: 2500,
   pollTimer: null,
+  isRefreshing: false,
+  rafChartId: null,
   lastAuditText: "",
   ramBeforeGb: null,
   stParent: null,
@@ -29,6 +32,20 @@ const state = {
 };
 
 function $(id) { return document.getElementById(id); }
+function setText(id, val) {
+  const el = $(id);
+  const s = String(val);
+  if (el && el.textContent !== s) el.textContent = s;
+}
+function setWidth(id, pct) {
+  const el = $(id);
+  const w = `${pct}%`;
+  if (el && el.style.width !== w) el.style.width = w;
+}
+function setClass(id, cls) {
+  const el = $(id);
+  if (el && el.className !== cls) el.className = cls;
+}
 function esc(s) {
   return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
@@ -161,6 +178,7 @@ const TITLES = {
 };
 
 function switchView(view) {
+  state.activeView = view;
   const navBtn = document.querySelector(`.nav-btn[data-view="${view}"]`);
   if (navBtn) {
     const sec = navBtn.closest(".nav-section");
@@ -171,8 +189,9 @@ function switchView(view) {
   }
   document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.view === view));
   document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${view}`));
-  $("page-title").textContent = TITLES[view] || "VoltOpt";
+  setText("page-title", TITLES[view] || "VoltOpt");
 
+  if (view === "dashboard") { loadGamingMode(); scheduleChartDraw(); }
   if (view === "gaming") { loadGamingMode(); loadGames(); }
   if (view === "ram") loadRamOverview();
   if (view === "bench") loadBenchHistory();
@@ -181,7 +200,7 @@ function switchView(view) {
   if (view === "cleaner") scanCleaner();
   if (view === "security") loadSecurity();
   if (view === "restore") { refreshBackupInfo(); refreshInlineDiff(); loadRestorePoints(); }
-  if (view === "monitor") drawAllCharts();
+  if (view === "monitor") scheduleChartDraw();
 }
 
 document.querySelectorAll(".nav-btn").forEach((b) => b.addEventListener("click", () => switchView(b.dataset.view)));
@@ -236,22 +255,57 @@ function drawTelemetryChart(canvasId, tipId, cpuArr, ramArr, hoverX = null) {
   };
   const yForVal = (v) => padT + plotH - (Math.min(100, Math.max(0, v)) / 100) * plotH;
 
-  const drawSeries = (arr, color) => {
+  const drawSeries = (arr, color, fillStart, fillEnd) => {
     if (arr.length < 2) return;
+    const pts = arr.map((v, i) => ({ x: xForIdx(i), y: yForVal(v) }));
+
+    // Soft gradient area fill
+    const grad = ctx.createLinearGradient(0, padT, 0, padT + plotH);
+    grad.addColorStop(0, fillStart);
+    grad.addColorStop(1, fillEnd);
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, padT + plotH);
+    ctx.lineTo(pts[0].x, pts[0].y);
+    for (let i = 0; i < pts.length - 1; i++) {
+      const mx = (pts[i].x + pts[i + 1].x) / 2;
+      const my = (pts[i].y + pts[i + 1].y) / 2;
+      ctx.quadraticCurveTo(pts[i].x, pts[i].y, mx, my);
+    }
+    const last = pts[pts.length - 1];
+    ctx.lineTo(last.x, last.y);
+    ctx.lineTo(last.x, padT + plotH);
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // Smooth spline stroke
     ctx.strokeStyle = color;
     ctx.lineWidth = 2.2;
     ctx.lineJoin = "round";
+    ctx.lineCap = "round";
     ctx.beginPath();
-    arr.forEach((v, i) => {
-      const x = xForIdx(i);
-      const y = yForVal(v);
-      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    });
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 0; i < pts.length - 1; i++) {
+      const mx = (pts[i].x + pts[i + 1].x) / 2;
+      const my = (pts[i].y + pts[i + 1].y) / 2;
+      ctx.quadraticCurveTo(pts[i].x, pts[i].y, mx, my);
+    }
+    ctx.lineTo(last.x, last.y);
     ctx.stroke();
   };
 
-  drawSeries(cpuArr, isLight ? "#6D28D9" : "#8B5CF6");
-  drawSeries(ramArr, "#10B981");
+  drawSeries(
+    cpuArr,
+    isLight ? "#6D28D9" : "#8B5CF6",
+    isLight ? "rgba(109,40,217,0.18)" : "rgba(139,92,246,0.24)",
+    "rgba(139,92,246,0.0)"
+  );
+  drawSeries(
+    ramArr,
+    "#10B981",
+    isLight ? "rgba(16,185,129,0.14)" : "rgba(16,185,129,0.18)",
+    "rgba(16,185,129,0.0)"
+  );
 
   // Hover crosshair & tooltip
   const tipEl = tipId ? $(tipId) : null;
@@ -311,17 +365,27 @@ function drawSparkline(canvasId, arr, color) {
   ctx.stroke();
 }
 
-function drawAllCharts() {
-  drawTelemetryChart("dash-chart", "dash-chart-tip", state.cpuHist, state.ramHist);
-  drawTelemetryChart("mon-cpu-ram", "mon-chart-tip", state.cpuHist, state.ramHist);
-  drawSparkline("net-spark", state.netHist, "#38BDF8");
+function scheduleChartDraw() {
+  if (state.rafChartId) return;
+  state.rafChartId = requestAnimationFrame(() => {
+    state.rafChartId = null;
+    drawAllCharts();
+  });
+}
 
-  // Monitor network chart
-  const nc = $("mon-net");
-  if (nc) {
-    const maxNet = Math.max(100, ...state.netHist);
-    const norm = state.netHist.map((v) => (v / maxNet) * 100);
-    drawTelemetryChart("mon-net", null, norm, [], null);
+function drawAllCharts() {
+  if (state.activeView === "dashboard") {
+    drawTelemetryChart("dash-chart", "dash-chart-tip", state.cpuHist, state.ramHist);
+    drawSparkline("net-spark", state.netHist, "#38BDF8");
+  }
+  if (state.activeView === "monitor") {
+    drawTelemetryChart("mon-cpu-ram", "mon-chart-tip", state.cpuHist, state.ramHist);
+    const nc = $("mon-net");
+    if (nc) {
+      const maxNet = Math.max(100, ...state.netHist);
+      const norm = state.netHist.map((v) => (v / maxNet) * 100);
+      drawTelemetryChart("mon-net", null, norm, [], null);
+    }
   }
 }
 
@@ -347,34 +411,35 @@ function barClassForPct(pct, defaultCls = "") {
 }
 
 async function refreshTelemetry() {
-  if (!invoke) return;
+  if (!invoke || state.isRefreshing) return;
+  state.isRefreshing = true;
   try {
     const [t, ext] = await Promise.all([invoke("get_live_telemetry"), invoke("get_extended_metrics")]);
     state.isAdmin = t.is_admin;
-    $("live-clock").textContent = t.timestamp;
+    setText("live-clock", t.timestamp);
 
     // Status-text footer (not button-like pills)
-    $("admin-dot").className = `status-dot ${t.is_admin ? "ok" : "warn"}`;
-    $("admin-status-text").textContent = t.is_admin ? "Administrator" : "Standard Mode";
+    setClass("admin-dot", `status-dot ${t.is_admin ? "ok" : "warn"}`);
+    setText("admin-status-text", t.is_admin ? "Administrator" : "Standard Mode");
     $("btn-relaunch-admin").classList.toggle("hidden", t.is_admin);
 
-    $("dash-uptime").textContent = `Uptime: ${ext.uptime_fmt}`;
-    $("dash-os").textContent = ext.os_version;
+    setText("dash-uptime", `Uptime: ${ext.uptime_fmt}`);
+    setText("dash-os", ext.os_version);
 
     // CPU Card
-    $("cpu-usage").textContent = `${t.cpu_usage_pct.toFixed(1)}%`;
-    $("cpu-cores").textContent = `${t.cpu_cores} Threads`;
-    $("cpu-bar").style.width = `${Math.min(100, t.cpu_usage_pct)}%`;
-    $("cpu-bar").className = barClassForPct(t.cpu_usage_pct, "");
-    $("cpu-name").textContent = shortenCpuName(t.cpu_name);
-    $("cpu-name").title = t.cpu_name;
+    setText("cpu-usage", `${t.cpu_usage_pct.toFixed(1)}%`);
+    setText("cpu-cores", `${t.cpu_cores} Threads`);
+    setWidth("cpu-bar", Math.min(100, t.cpu_usage_pct));
+    setClass("cpu-bar", barClassForPct(t.cpu_usage_pct, ""));
+    setText("cpu-name", shortenCpuName(t.cpu_name));
+    if ($("cpu-name").title !== t.cpu_name) $("cpu-name").title = t.cpu_name;
 
     // Memory Card
-    $("ram-usage").textContent = `${t.ram_used_gb.toFixed(1)} GB`;
-    $("proc-count").textContent = `${t.process_count} Processes`;
-    $("ram-bar").style.width = `${Math.min(100, t.ram_pct)}%`;
-    $("ram-bar").className = barClassForPct(t.ram_pct, "ok");
-    $("ram-detail").textContent = `${t.ram_free_gb.toFixed(1)} GB free of ${t.ram_total_gb.toFixed(1)} GB (${t.ram_pct}%)`;
+    setText("ram-usage", `${t.ram_used_gb.toFixed(1)} GB`);
+    setText("proc-count", `${t.process_count} Processes`);
+    setWidth("ram-bar", Math.min(100, t.ram_pct));
+    setClass("ram-bar", barClassForPct(t.ram_pct, "ok"));
+    setText("ram-detail", `${t.ram_free_gb.toFixed(1)} GB free of ${t.ram_total_gb.toFixed(1)} GB (${t.ram_pct}%)`);
 
     // GPU Card
     if (t.gpu) {
@@ -435,24 +500,27 @@ async function refreshTelemetry() {
       state.netHist.shift();
       state.timeHist.shift();
     }
-    drawAllCharts();
+    scheduleChartDraw();
 
-    // Monitor & Thermal boxes
-    $("mon-gpu-box").innerHTML = t.gpu
-      ? `<div class="row-item"><span>Adapter</span><strong>${esc(t.gpu.name)}</strong></div>
-         <div class="row-item"><span>Temperature / State</span><span class="tabular">${t.gpu.temp_c !== null ? Math.round(t.gpu.temp_c) + "°C" : "Not reported"} · ${esc(t.gpu.pstate)}</span></div>
-         <div class="row-item"><span>VRAM</span><span class="tabular">${t.gpu.vram_used_mb ?? "—"} / ${t.gpu.vram_total_mb ?? "—"} MB</span></div>`
-      : `<div class="muted small">GPU telemetry not exposed on this hardware.</div>`;
+    // Only rebuild Monitor / Thermal DOM boxes when viewing those pages
+    if (state.activeView === "monitor" || state.activeView === "thermal") {
+      $("mon-gpu-box").innerHTML = t.gpu
+        ? `<div class="row-item"><span>Adapter</span><strong>${esc(t.gpu.name)}</strong></div>
+           <div class="row-item"><span>Temperature / State</span><span class="tabular">${t.gpu.temp_c !== null ? Math.round(t.gpu.temp_c) + "°C" : "Not reported"} · ${esc(t.gpu.pstate)}</span></div>
+           <div class="row-item"><span>VRAM</span><span class="tabular">${t.gpu.vram_used_mb ?? "—"} / ${t.gpu.vram_total_mb ?? "—"} MB</span></div>`
+        : `<div class="muted small">GPU telemetry not exposed on this hardware.</div>`;
 
-    const gpuTempTxt = t.gpu && t.gpu.temp_c !== null ? `${Math.round(t.gpu.temp_c)}°C (${shortenGpuName(t.gpu.name)})` : "Not reported";
-    const compTempTxt = ext.component_temp_c !== null ? `${Math.round(ext.component_temp_c)}°C (${ext.component_temp_label})` : ext.component_temp_label;
-    const tempHtml = `
-      <div class="row-item"><span>GPU Sensor</span><strong class="tabular">${esc(gpuTempTxt)}</strong></div>
-      <div class="row-item"><span>System / ACPI Sensor</span><strong class="tabular">${esc(compTempTxt)}</strong></div>`;
-    $("mon-temp-box").innerHTML = tempHtml;
-    $("thermal-stats").innerHTML = tempHtml + (state.profile ? `<div class="row-item"><span>Device</span><strong>${esc(shortenHardwareModel(state.profile.manufacturer, state.profile.model))}</strong></div>` : "");
-    $("mon-disk-box").innerHTML = ext.drives.map((d) => `<div class="row-item"><span>${esc(d.mount)}</span><span class="tabular">${(d.total_gb - d.free_gb).toFixed(0)} GB used / ${d.total_gb.toFixed(0)} GB (${d.used_pct}%)</span></div>`).join("");
+      const gpuTempTxt = t.gpu && t.gpu.temp_c !== null ? `${Math.round(t.gpu.temp_c)}°C (${shortenGpuName(t.gpu.name)})` : "Not reported";
+      const compTempTxt = ext.component_temp_c !== null ? `${Math.round(ext.component_temp_c)}°C (${ext.component_temp_label})` : ext.component_temp_label;
+      const tempHtml = `
+        <div class="row-item"><span>GPU Sensor</span><strong class="tabular">${esc(gpuTempTxt)}</strong></div>
+        <div class="row-item"><span>System / ACPI Sensor</span><strong class="tabular">${esc(compTempTxt)}</strong></div>`;
+      $("mon-temp-box").innerHTML = tempHtml;
+      $("thermal-stats").innerHTML = tempHtml + (state.profile ? `<div class="row-item"><span>Device</span><strong>${esc(shortenHardwareModel(state.profile.manufacturer, state.profile.model))}</strong></div>` : "");
+      $("mon-disk-box").innerHTML = ext.drives.map((d) => `<div class="row-item"><span>${esc(d.mount)}</span><span class="tabular">${(d.total_gb - d.free_gb).toFixed(0)} GB used / ${d.total_gb.toFixed(0)} GB (${d.used_pct}%)</span></div>`).join("");
+    }
   } catch (e) { console.error(e); }
+  finally { state.isRefreshing = false; }
 }
 
 // Health Ring Arc + Inactive Optimizations Links
@@ -628,14 +696,58 @@ async function loadProfileAndGuide() {
   $("dynamic-guide-grid").innerHTML = guide.map((s) => `<article class="panel"><h3>${esc(s.title)}</h3><p class="muted small">${esc(s.subtitle)}</p><ul class="guide-list">${s.tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></article>`).join("");
 }
 
-// Gaming Center
+// Gaming Center + Dashboard Quick-Switch Sync
 async function loadGamingMode() {
+  if (!invoke) return;
   const s = await invoke("get_gaming_mode_state");
   $("btn-gm-stop").classList.toggle("hidden", !s.active);
   $("gm-status-box").innerHTML = s.active
     ? `<div><strong>Gaming Mode Active (${esc(s.profile)})</strong> since ${esc(s.started_at || "")}<div class="muted small">${s.changes_summary.map(esc).join(" · ")}</div></div><span class="badge ok">Active</span>`
     : `<span class="muted">Gaming Mode is inactive. Choose a profile and click Activate before launching a game.</span>`;
+
+  // Sync Dashboard Quick-Switch cards
+  const dashBadge = $("dash-gm-badge");
+  const dashStop = $("btn-dash-gm-stop");
+  if (dashBadge) {
+    dashBadge.textContent = s.active ? `Active · ${s.profile}` : "Standby";
+    dashBadge.className = s.active ? "badge ok" : "badge";
+  }
+  if (dashStop) dashStop.classList.toggle("hidden", !s.active);
+  setText(
+    "dash-gm-sub",
+    s.active
+      ? `Running ${s.profile} profile since ${s.started_at || "now"} — click End & Restore when finished`
+      : "Choose a temporary session profile — restores cleanly when turned off"
+  );
+  document.querySelectorAll(".gm-profile-card").forEach((btn) => {
+    btn.classList.toggle("active", Boolean(s.active && btn.dataset.gmProfile === s.profile));
+  });
 }
+
+document.querySelectorAll(".gm-profile-card").forEach((btn) => {
+  btn.addEventListener("click", async () => {
+    const profile = btn.dataset.gmProfile;
+    try {
+      await invoke("start_gaming_mode", { profile, gameName: null });
+      if ($("gm-profile")) $("gm-profile").value = profile;
+      showToast(`Gaming Mode (${profile}) activated`, "ok");
+      appendLog("ok", "Gaming Mode", `Activated ${profile} profile from Dashboard.`);
+      loadGamingMode();
+    } catch (e) {
+      showToast(String(e), "error");
+    }
+  });
+});
+$("btn-dash-gm-stop")?.addEventListener("click", async () => {
+  try {
+    await invoke("stop_gaming_mode");
+    showToast("Gaming Mode ended & settings restored", "ok");
+    appendLog("ok", "Gaming Mode", "Ended session and restored previous power settings.");
+    loadGamingMode();
+  } catch (e) {
+    showToast(String(e), "error");
+  }
+});
 async function loadGames() {
   const games = await invoke("get_detected_games");
   if (games.length === 0) {
@@ -918,11 +1030,40 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-// Polling & Global
-function startPolling() {
-  if (state.pollTimer) clearInterval(state.pollTimer);
-  state.pollTimer = setInterval(refreshTelemetry, state.pollMs);
+// Non-overlapping Recursive Polling with Window Visibility Pause
+function stopPolling() {
+  if (state.pollTimer) {
+    clearTimeout(state.pollTimer);
+    state.pollTimer = null;
+  }
 }
+
+async function pollLoop() {
+  stopPolling();
+  if (document.visibilityState === "hidden") return;
+  await refreshTelemetry();
+  if (document.visibilityState !== "hidden") {
+    const isLiveView = state.activeView === "dashboard" || state.activeView === "monitor" || state.activeView === "thermal";
+    const delay = isLiveView ? state.pollMs : Math.max(state.pollMs * 2, 5000);
+    state.pollTimer = setTimeout(pollLoop, delay);
+  }
+}
+
+function startPolling() {
+  stopPolling();
+  if (document.visibilityState !== "hidden") {
+    state.pollTimer = setTimeout(pollLoop, state.pollMs);
+  }
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") {
+    stopPolling();
+  } else {
+    pollLoop();
+  }
+});
+
 $("sel-poll").addEventListener("change", (e) => { state.pollMs = Number(e.target.value) || 2500; startPolling(); showToast(`Refresh interval set to ${state.pollMs / 1000}s`, "ok"); });
 $("btn-refresh-all").addEventListener("click", () => { refreshTelemetry(); refreshTweaks(); showToast("Metrics refreshed", "ok"); });
 const openGh = () => invoke("open_external_url", { url: "https://github.com/YounesBDz/voltopt" });
@@ -932,7 +1073,7 @@ $("btn-relaunch-admin").addEventListener("click", () => invoke("relaunch_as_admi
 
 // Init
 loadProfileAndGuide();
-refreshTelemetry();
+loadGamingMode();
+refreshTelemetry().then(startPolling);
 refreshTweaks();
 refreshBackupInfo();
-startPolling();

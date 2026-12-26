@@ -348,14 +348,34 @@ fn query_nvidia_smi() -> Option<NvidiaRaw> {
     })
 }
 
+#[derive(Default)]
+pub struct TelemetryCache {
+    pub last_gpu_poll: Option<std::time::Instant>,
+    pub cached_gpu: Option<GpuTelemetry>,
+    pub last_proc_poll: Option<std::time::Instant>,
+    pub cached_proc_count: usize,
+}
+
 pub fn collect_live_telemetry(
     sys: &mut System,
+    cache: &mut TelemetryCache,
     is_admin_flag: bool,
     cached_profile: &LaptopProfile,
 ) -> LiveTelemetry {
     sys.refresh_cpu_all();
     sys.refresh_memory();
-    sys.refresh_processes(ProcessesToUpdate::All, false);
+
+    // Throttle full process enumeration to every 15s (saves significant CPU on dashboard ticks)
+    let now = std::time::Instant::now();
+    let should_refresh_procs = cache
+        .last_proc_poll
+        .map(|t| now.duration_since(t).as_secs() >= 15)
+        .unwrap_or(true);
+    if should_refresh_procs {
+        sys.refresh_processes(ProcessesToUpdate::All, false);
+        cache.cached_proc_count = sys.processes().len();
+        cache.last_proc_poll = Some(now);
+    }
 
     let cpu_name = sys
         .cpus()
@@ -378,42 +398,50 @@ pub fn collect_live_telemetry(
         0.0
     };
 
-    let gpu = if let Some(nv) = query_nvidia_smi() {
-        Some(GpuTelemetry {
-            name: nv.name,
-            vendor: "NVIDIA".into(),
-            driver: nv.driver,
-            temp_c: Some(nv.temp_c),
-            util_pct: Some(nv.util_pct),
-            vram_used_mb: Some(nv.vram_used_mb),
-            vram_total_mb: Some(nv.vram_total_mb),
-            power_w: Some(nv.power_w),
-            pstate: nv.pstate,
-            clock_mhz: Some(nv.clock_mhz),
-        })
-    } else {
-        cached_profile
-            .gpus
-            .iter()
-            .find(|g| g.is_dedicated)
-            .or_else(|| cached_profile.gpus.first())
-            .map(|g| GpuTelemetry {
-                name: g.name.clone(),
-                vendor: g.vendor.clone(),
-                driver: g.driver.clone(),
-                temp_c: None,
-                util_pct: None,
-                vram_used_mb: None,
-                vram_total_mb: if g.vram_gb > 0.0 {
-                    Some((g.vram_gb * 1024.0) as u32)
-                } else {
-                    None
-                },
-                power_w: None,
-                pstate: format!("{}Hz", cached_profile.display_refresh_hz),
-                clock_mhz: None,
+    // Cache nvidia-smi subprocess polling for 5s to keep live telemetry ultra-lightweight
+    let should_refresh_gpu = cache
+        .last_gpu_poll
+        .map(|t| now.duration_since(t).as_secs() >= 5)
+        .unwrap_or(true);
+    if should_refresh_gpu {
+        cache.cached_gpu = if let Some(nv) = query_nvidia_smi() {
+            Some(GpuTelemetry {
+                name: nv.name,
+                vendor: "NVIDIA".into(),
+                driver: nv.driver,
+                temp_c: Some(nv.temp_c),
+                util_pct: Some(nv.util_pct),
+                vram_used_mb: Some(nv.vram_used_mb),
+                vram_total_mb: Some(nv.vram_total_mb),
+                power_w: Some(nv.power_w),
+                pstate: nv.pstate,
+                clock_mhz: Some(nv.clock_mhz),
             })
-    };
+        } else {
+            cached_profile
+                .gpus
+                .iter()
+                .find(|g| g.is_dedicated)
+                .or_else(|| cached_profile.gpus.first())
+                .map(|g| GpuTelemetry {
+                    name: g.name.clone(),
+                    vendor: g.vendor.clone(),
+                    driver: g.driver.clone(),
+                    temp_c: None,
+                    util_pct: None,
+                    vram_used_mb: None,
+                    vram_total_mb: if g.vram_gb > 0.0 {
+                        Some((g.vram_gb * 1024.0) as u32)
+                    } else {
+                        None
+                    },
+                    power_w: None,
+                    pstate: format!("{}Hz", cached_profile.display_refresh_hz),
+                    clock_mhz: None,
+                })
+        };
+        cache.last_gpu_poll = Some(now);
+    }
 
     LiveTelemetry {
         is_admin: is_admin_flag,
@@ -425,8 +453,8 @@ pub fn collect_live_telemetry(
         ram_total_gb,
         ram_free_gb,
         ram_pct,
-        process_count: sys.processes().len(),
-        gpu,
+        process_count: cache.cached_proc_count,
+        gpu: cache.cached_gpu.clone(),
         timestamp: Local::now().format("%H:%M:%S").to_string(),
     }
 }

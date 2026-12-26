@@ -1094,9 +1094,70 @@ th { position: sticky; top: 0; background: var(--surface); color: var(--fg-secon
 .toast {
   background: var(--surface); border: 1px solid var(--border-strong); border-left: 3px solid var(--ok);
   color: var(--fg); padding: 10px 14px; border-radius: var(--radius-sm); font-size: var(--text-sm); font-weight: 500; box-shadow: var(--shadow-md);
+  transition: opacity 180ms ease, transform 180ms ease;
 }
 .toast.error { border-left-color: var(--danger); }
 .toast.warn { border-left-color: var(--warn); }
+
+/* Smooth GPU-composited view entrance & card micro-interactions */
+@keyframes viewFadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.view.active {
+  animation: viewFadeIn 160ms ease-out;
+}
+.metric-card {
+  transition: transform 150ms ease, border-color 150ms ease;
+}
+.metric-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-strong);
+}
+
+/* Dashboard Gaming Mode Quick-Switch Bar */
+.gm-quick-panel {
+  padding: var(--space-4);
+}
+.gm-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.gm-profile-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--card-elevated);
+  color: var(--fg);
+  text-align: left;
+  cursor: pointer;
+  font-family: var(--font-ui);
+  transition: transform 140ms ease, border-color 140ms ease, background 140ms ease;
+}
+.gm-profile-card:hover {
+  transform: translateY(-1px);
+  border-color: var(--primary-border);
+  background: var(--primary-soft);
+}
+.gm-profile-card.active {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  box-shadow: 0 0 0 1px var(--primary-border);
+}
+.gm-card-title {
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--fg);
+}
+.gm-card-desc {
+  font-size: var(--text-xs);
+  color: var(--fg-muted);
+}
 
 /* Responsive scaling for 100%, 125%, 150% DPI & narrow windows */
 @media (max-width: 1240px) {
@@ -1105,7 +1166,7 @@ th { position: sticky; top: 0; background: var(--surface); color: var(--fg-secon
 @media (max-width: 980px) {
   .app-shell { grid-template-columns: 204px 1fr; }
   .grid-5, .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .grid-3, .grid-2 { grid-template-columns: 1fr; }
+  .grid-3, .grid-2, .gm-quick-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 760px) {
   .app-shell { grid-template-columns: 180px 1fr; }

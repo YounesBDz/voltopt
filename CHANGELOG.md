@@ -2,6 +2,14 @@
 
 All notable changes to **VoltOpt** are documented here.
 
+## [v3.1.0] — Fast & Smooth Performance Engine + Gaming UI/UX Upgrade
+
+- **Ultra-Lightweight Rust Telemetry (`TelemetryCache`):** Fast dashboard ticks now only refresh CPU & RAM; `nvidia-smi.exe` polling is cached for 5s and full process enumeration is throttled to 15s (full process scans run on demand in Process Manager / RAM Booster).
+- **Non-Blocking Async Tauri Commands:** Moved telemetry, audits, benchmarks, storage scans, cleaner scans, driver inventory, and system operations onto `tauri::async_runtime::spawn_blocking` so the UI thread never freezes.
+- **Smarter Frontend Polling & Rendering:** Replaced `setInterval` with non-overlapping recursive `setTimeout` + `isRefreshing` guard, automatic pause when the window is hidden (`visibilitychange`), DOM-diffing helpers, and `requestAnimationFrame`-scheduled smooth Bezier spline Canvas charts with translucent gradient area fills.
+- **Dashboard Gaming Mode Quick-Switch:** Added one-click **Competitive**, **Balanced**, and **Quality** profile cards directly on the Dashboard, synced with Gaming Center's reversible session engine.
+- **Cleaner 6-Group Sidebar & Smooth Transitions:** Reorganized navigation into Overview, Gaming, Hardware, Optimization, System & Security, and Settings with GPU-composited (`transform`/`opacity`) view animations and `panic = "abort"` release optimization.
+
 ## [v3.0.2] — Security Hardening (Opener Plugin, Strict CSP & Release Workflow Fix)
 
 - **Replaced `cmd /C start` in `open_external_url` with `tauri-plugin-opener`:** Eliminates shell command injection risk (`&`, `|`, etc.) and restricts URLs strictly to `https://github.com/YounesBDz/*` with safe ASCII character validation and unit tests.
