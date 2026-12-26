@@ -8,7 +8,9 @@ use serde::{Deserialize, Serialize};
 use std::os::windows::process::CommandExt;
 use std::path::PathBuf;
 use std::process::Command;
-use sysinfo::{ProcessesToUpdate, System};
+use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
+use sysinfo::System;
 use winreg::enums::*;
 use winreg::RegKey;
 
@@ -309,6 +311,7 @@ pub struct LiveTelemetry {
     pub timestamp: String,
 }
 
+#[derive(Clone)]
 struct NvidiaRaw {
     name: String,
     driver: String,
@@ -348,6 +351,18 @@ fn query_nvidia_smi() -> Option<NvidiaRaw> {
     })
 }
 
+fn cached_nvidia_smi() -> Option<NvidiaRaw> {
+    static CACHE: OnceLock<Mutex<(Option<Instant>, Option<NvidiaRaw>)>> = OnceLock::new();
+    let cache = CACHE.get_or_init(|| Mutex::new((None, None)));
+    let mut cached = cache.lock().unwrap_or_else(|e| e.into_inner());
+    if cached.0.map(|last| last.elapsed() < Duration::from_secs(5)).unwrap_or(false) {
+        return cached.1.clone();
+    }
+    let latest = query_nvidia_smi();
+    cached.0 = Some(Instant::now());
+    cached.1 = latest.clone();
+    latest
+}
 pub fn collect_live_telemetry(
     sys: &mut System,
     is_admin_flag: bool,
@@ -379,7 +394,7 @@ pub fn collect_live_telemetry(
         0.0
     };
 
-    let gpu = if let Some(nv) = query_nvidia_smi() {
+    let gpu = if let Some(nv) = cached_nvidia_smi() {
         Some(GpuTelemetry {
             name: nv.name,
             vendor: "NVIDIA".into(),
