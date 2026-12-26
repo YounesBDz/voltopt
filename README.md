@@ -14,13 +14,13 @@ Snapshots your machine before changing anything, checks for external drift befor
     <img src="assets/get-it-on-github.svg" height="48" alt="Get it on GitHub" />
   </a>
   &nbsp;&nbsp;
-  <a href="https://github.com/YounesBDz/voltopt/releases/download/v3.0.1/VoltOpt-v3.0.1-Universal.zip">
+  <a href="https://github.com/YounesBDz/voltopt/releases/download/v3.0.2/VoltOpt-v3.0.2-Universal.zip">
     <img src="assets/download-zip.svg" height="48" alt="Download Portable ZIP" />
   </a>
 </p>
 
 <p>
-  <a href="https://github.com/YounesBDz/voltopt/releases/tag/v3.0.1"><img src="https://img.shields.io/badge/release-v3.0.1-F59E0B?style=flat&labelColor=1E2235" alt="v3.0.1" /></a>
+  <a href="https://github.com/YounesBDz/voltopt/releases/tag/v3.0.2"><img src="https://img.shields.io/badge/release-v3.0.2-F59E0B?style=flat&labelColor=1E2235" alt="v3.0.2" /></a>
   <img src="https://img.shields.io/badge/Rust-Tauri%20v2-dea584?style=flat&logo=rust&logoColor=white&labelColor=1E2235" alt="Rust + Tauri v2" />
   <img src="https://img.shields.io/badge/Windows-10%20%2F%2011-0078D6?style=flat&logo=windows11&logoColor=white&labelColor=1E2235" alt="Windows 10/11" />
   <img src="https://img.shields.io/badge/Offline-100%25-10B981?style=flat&labelColor=1E2235" alt="100% Offline" />
@@ -63,7 +63,7 @@ When you click **Review & Undo**, VoltOpt compares your live Windows state again
 
 ---
 
-## What's inside (`v3.0.1`)
+## What's inside (`v3.0.2`)
 
 - **Dashboard & Live Monitor:** Live CPU, GPU, RAM, Disk, Network RX/TX, and sensor temperatures with 60-second interactive hover charts, proportional readiness ring with direct links to inactive tweaks, Dark and Light themes, and timestamped activity logs.
 - **Gaming Center:** Detects installed Steam and Epic Games libraries, stores per-game profiles (`Balanced`, `Competitive`, `Quality`), and runs a temporary Gaming Mode that restores session changes when you turn it off.
@@ -106,14 +106,14 @@ When you click **Review & Undo**, VoltOpt compares your live Windows state again
 
 ---
 
-## Download & verify (`v3.0.1`)
+## Download & verify (`v3.0.2`)
 
 Every release is compiled on GitHub Actions (`windows-latest`), checked with `cargo fmt --check`, `cargo clippy --workspace -- -D warnings`, and `cargo test --workspace`, and signed with `actions/attest-build-provenance`.
 
-| Asset | SHA-256 (`v3.0.1`) |
+| Asset | SHA-256 (`v3.0.2`) |
 |---|---|
-| [`VoltOpt-v3.0.1-Universal.zip`](https://github.com/YounesBDz/voltopt/releases/download/v3.0.1/VoltOpt-v3.0.1-Universal.zip) | `8ebbbda625ef556d2f2126181e69b844f647591dc98ff7d650490af3a5a359f1` |
-| [`voltopt.exe`](https://github.com/YounesBDz/voltopt/releases/download/v3.0.1/voltopt.exe) | `68241920300a2cb892822ec14093f02dabcc84bc18c06c648286424c3ac44021` |
+| [`VoltOpt-v3.0.2-Universal.zip`](https://github.com/YounesBDz/voltopt/releases/download/v3.0.2/VoltOpt-v3.0.2-Universal.zip) | `998a7ba5e4d49f19adbb5cea82111f9644380b9121a8f3461de0b55f420a6b74` |
+| [`voltopt.exe`](https://github.com/YounesBDz/voltopt/releases/download/v3.0.2/voltopt.exe) | `846396609a21b9b46a8dbb8ae8520903eaca9953c7ac863ff276ae6a700053e6` |
 
 Verify locally with GitHub CLI and PowerShell:
 
