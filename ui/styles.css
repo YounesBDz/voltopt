@@ -1112,3 +1112,30 @@ th { position: sticky; top: 0; background: var(--surface); color: var(--fg-secon
   .main-content { padding: var(--space-4); }
   .grid-5, .grid-4 { grid-template-columns: 1fr; }
 }
+
+/* VoltOpt responsiveness and accessibility polish */
+:root {
+  color-scheme: dark;
+  --motion-fast: 140ms;
+  --motion-normal: 190ms;
+  --focus-ring: 0 0 0 3px rgba(139, 92, 246, 0.38);
+}
+:where(button, input, select, textarea, a, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  box-shadow: var(--focus-ring);
+}
+:where(button, .nav-btn, .filter-pill, .tweak-card, .card) {
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--motion-fast) ease, border-color var(--motion-fast) ease, color var(--motion-fast) ease, transform var(--motion-fast) ease, box-shadow var(--motion-normal) ease;
+}
+button:active:not(:disabled), .nav-btn:active, .filter-pill:active { transform: translateY(1px); }
+:where(button, input, select, textarea):disabled { cursor: not-allowed; opacity: 0.62; }
+::selection { color: #fff; background: rgba(124, 58, 237, 0.55); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+@media (max-width: 900px) { .app-shell { min-width: 0; } }
+@media (hover: hover) and (pointer: fine) {
+  .tweak-card:hover, .card:hover, .metric-card:hover { border-color: var(--border-strong); }
+}
