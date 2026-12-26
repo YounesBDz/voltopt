@@ -1267,17 +1267,36 @@ th { position: sticky; top: 0; background: var(--surface); color: var(--fg-secon
   max-height: 112px;
 }
 
-/* Responsive scaling for 100%, 125%, 150% DPI & narrow windows */
+/* Responsive scaling for all laptop resolutions & 100%/125%/150% DPI */
+@media (max-height: 760px) {
+  .main-content { padding: var(--space-3) var(--space-5) var(--space-4); gap: var(--space-3); }
+  .view { gap: var(--space-3); }
+  .hero-card { padding: var(--space-3) var(--space-4) var(--space-3) calc(var(--space-4) + 4px); gap: var(--space-3); }
+  .score-ring-wrap, .score-svg { width: 68px; height: 68px; }
+  .score-num { font-size: var(--text-lg); }
+  .metric-card { padding: var(--space-3); }
+  .metric-value { font-size: var(--text-xl); }
+  .dashboard-split { min-height: 220px; }
+  .chart-wrap-tall { min-height: 170px; }
+  .gm-profile-card { padding: 8px 11px; }
+  .gm-card-ico { width: 30px; height: 30px; }
+  .activity-compact { max-height: 82px; }
+}
 @media (max-width: 1240px) {
   .grid-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-@media (max-width: 980px) {
+@media (max-width: 1080px) {
   .app-shell { grid-template-columns: 204px 1fr; }
+  .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dashboard-split { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+}
+@media (max-width: 900px) {
+  .app-shell { grid-template-columns: 186px 1fr; }
   .grid-5, .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .grid-3, .grid-2, .dashboard-split { grid-template-columns: 1fr; }
 }
-@media (max-width: 760px) {
-  .app-shell { grid-template-columns: 180px 1fr; }
-  .main-content { padding: var(--space-4); }
+@media (max-width: 720px) {
+  .app-shell { grid-template-columns: 168px 1fr; }
+  .main-content { padding: var(--space-3); }
   .grid-5, .grid-4 { grid-template-columns: 1fr; }
 }

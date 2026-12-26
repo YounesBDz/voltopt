@@ -2,6 +2,12 @@
 
 All notable changes to **VoltOpt** are documented here.
 
+## [v3.1.2] — HiDPI Chart Fix, Flexible Window Sizing & Clean Navigation
+
+- **Fixed Performance History Chart Aspect Ratio & HiDPI Rendering:** Dynamically syncs canvas internal pixel dimensions to container size and `devicePixelRatio` on draw and window resize — eliminating stretched labels and blurry curves across all resolutions and DPI scales (100%, 125%, 150%).
+- **Flexible Default Window Size (`1100 × 680`, min `680 × 520`):** Fits comfortably on 1080p laptops at 125%–150% Windows scaling without clipping the Dashboard header or hero card, with responsive compact spacing for smaller screens.
+- **Reorganized & Renamed Navigation:** Moved **System & Laptop Tweaks** into **Optimization** alongside RAM Booster, Startup Apps, Junk Cleaner, and Processes, and gave every sidebar page a short, clear, related name.
+
 ## [v3.1.1] — Executive Dashboard Layout (62/38 Split, Hero Glow & Stacked Gaming Mode)
 
 - **Hero Card & Topbar Polish:** Added glowing electric-violet left accent rail on the PC Readiness hero card, lightning icon on the **Optimize for Gaming** primary button, and a crisp bordered `LIVE` pill in the topbar.

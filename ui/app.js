@@ -1,11 +1,11 @@
-// VoltOpt v3.1.1 — Fast & Smooth 20-Page Windows PC & Gaming Optimizer
+// VoltOpt v3.1.2 — Fast & Smooth 20-Page Windows PC & Gaming Optimizer
 // Author: YounesBDz (https://github.com/YounesBDz)
 // Repository: https://github.com/YounesBDz/voltopt
 // License: MIT
 
 const invoke = window.__TAURI__?.core?.invoke;
 
-const MAX_POINTS = 30;
+const MAX_POINTS = 25;
 const state = {
   isAdmin: false,
   profile: null,
@@ -157,23 +157,23 @@ document.querySelectorAll(".nav-group-toggle").forEach((btn) => {
 const TITLES = {
   dashboard: "Dashboard",
   monitor: "Live Monitor",
-  gaming: "Gaming Center",
+  gaming: "Gaming Mode",
   ram: "RAM Booster",
-  bench: "FPS & Benchmark",
-  cpu: "CPU Center",
-  gpu: "GPU Center",
-  thermal: "Thermal Center",
-  network: "Network Optimizer",
-  storage: "Storage Manager",
-  startup: "Startup Manager",
-  processes: "Process Manager",
-  cleaner: "PC Cleaner",
+  bench: "Benchmarks",
+  cpu: "CPU",
+  gpu: "GPU",
+  thermal: "Thermals",
+  network: "Network",
+  storage: "Storage",
+  startup: "Startup Apps",
+  processes: "Processes",
+  cleaner: "Junk Cleaner",
   tools: "Windows Tools",
-  drivers: "Driver Information",
-  laptop: "Laptop Optimization",
-  security: "Security Center",
-  restore: "Restore Center",
-  reports: "Reports & History",
+  drivers: "Drivers",
+  laptop: "Laptop & PC Tweaks",
+  security: "Security",
+  restore: "Backup & Restore",
+  reports: "System Audit",
   settings: "Settings",
 };
 
@@ -206,13 +206,24 @@ function switchView(view) {
 document.querySelectorAll(".nav-btn").forEach((b) => b.addEventListener("click", () => switchView(b.dataset.view)));
 document.querySelectorAll("[data-jump]").forEach((b) => b.addEventListener("click", () => switchView(b.dataset.jump)));
 
-// Interactive Right-to-Left Telemetry Chart (Y-axis 0-100%, Time Axis, Hover Tooltip)
+// Interactive Right-to-Left Telemetry Chart (HiDPI auto-sized, zero distortion, Y-axis 0-100%, Hover Tooltip)
 function drawTelemetryChart(canvasId, tipId, cpuArr, ramArr, hoverX = null) {
   const c = $(canvasId);
   if (!c) return;
+  const rect = c.getBoundingClientRect();
+  const w = Math.max(240, Math.round(rect.width));
+  const h = Math.max(150, Math.round(rect.height));
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const targetW = Math.round(w * dpr);
+  const targetH = Math.round(h * dpr);
+  if (c.width !== targetW || c.height !== targetH) {
+    c.width = targetW;
+    c.height = targetH;
+  }
+
   const ctx = c.getContext("2d");
-  const w = c.width, h = c.height;
-  const padL = 38, padR = 14, padT = 14, padB = 24;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const padL = 40, padR = 14, padT = 14, padB = 24;
   const plotW = w - padL - padR;
   const plotH = h - padT - padB;
 
@@ -394,14 +405,14 @@ function attachChartHover(canvasId, tipId) {
   if (!c) return;
   c.addEventListener("mousemove", (e) => {
     const rect = c.getBoundingClientRect();
-    const scaleX = c.width / rect.width;
-    const x = (e.clientX - rect.left) * scaleX;
+    const x = e.clientX - rect.left;
     drawTelemetryChart(canvasId, tipId, state.cpuHist, state.ramHist, x);
   });
   c.addEventListener("mouseleave", () => drawTelemetryChart(canvasId, tipId, state.cpuHist, state.ramHist, null));
 }
 attachChartHover("dash-chart", "dash-chart-tip");
 attachChartHover("mon-cpu-ram", "mon-chart-tip");
+window.addEventListener("resize", () => scheduleChartDraw());
 
 // Telemetry Refresh
 function barClassForPct(pct, defaultCls = "") {
