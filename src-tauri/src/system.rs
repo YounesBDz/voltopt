@@ -353,9 +353,10 @@ pub fn collect_live_telemetry(
     is_admin_flag: bool,
     cached_profile: &LaptopProfile,
 ) -> LiveTelemetry {
+    // Keep the hot telemetry path lean. Process enumeration is refreshed on a
+    // slower cadence by the Tauri command layer and on-demand in Process Manager.
     sys.refresh_cpu_all();
     sys.refresh_memory();
-    sys.refresh_processes(ProcessesToUpdate::All, false);
 
     let cpu_name = sys
         .cpus()
