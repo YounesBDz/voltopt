@@ -37,7 +37,10 @@ jobs:
         shell: pwsh
         run: |
           $tag = "${{ github.ref_name }}"
-          if (-not $tag.StartsWith("v")) { $tag = "v2.1.3" }
+          if (-not $tag.StartsWith("v")) {
+            $ver = (Select-String -Path src-tauri/Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"').Matches[0].Groups[1].Value
+            $tag = "v$ver"
+          }
           New-Item -ItemType Directory -Path release-assets -Force | Out-Null
           $exe = "target/release/voltopt.exe"
           $zip = "release-assets/VoltOpt-$tag-Universal.zip"

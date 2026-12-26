@@ -37,6 +37,7 @@ use system::{
     LiveTelemetry, PingResult, TweakStatusSnapshot,
 };
 use tauri::State;
+use tauri_plugin_opener::OpenerExt;
 
 struct AppState {
     sys: Mutex<System>,
@@ -299,12 +300,25 @@ fn save_audit_report(report_text: String) -> Result<String, String> {
     Ok(path.to_string_lossy().to_string())
 }
 
-#[tauri::command]
-fn open_external_url(url: String) -> Result<(), String> {
-    if !url.starts_with("https://github.com/YounesBDz") {
-        return Err("Only official VoltOpt GitHub URLs can be opened.".into());
+fn validate_github_url(url: &str) -> Result<&str, String> {
+    let trimmed = url.trim();
+    let allowed = trimmed == "https://github.com/YounesBDz"
+        || trimmed.starts_with("https://github.com/YounesBDz/");
+    let safe_chars = trimmed
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || matches!(c, '/' | '-' | '_' | '.' | ':'));
+    if !allowed || !safe_chars {
+        return Err("Only official https://github.com/YounesBDz/* URLs can be opened.".into());
     }
-    system::run_hidden("cmd.exe", &["/C", "start", "", &url])?;
+    Ok(trimmed)
+}
+
+#[tauri::command]
+fn open_external_url(url: String, app: tauri::AppHandle) -> Result<(), String> {
+    let safe = validate_github_url(&url)?;
+    app.opener()
+        .open_url(safe, None::<&str>)
+        .map_err(|e| format!("Failed to open URL: {e}"))?;
     Ok(())
 }
 
@@ -327,6 +341,7 @@ fn main() {
     let profile = detect_laptop_profile();
 
     tauri::Builder::default()
+        .plugin(tauri_plugin_opener::init())
         .manage(AppState {
             sys: Mutex::new(sys),
             networks: Mutex::new(networks),
@@ -376,4 +391,37 @@ fn main() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running VoltOpt");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::validate_github_url;
+
+    #[test]
+    fn accepts_official_github_urls() {
+        assert_eq!(
+            validate_github_url("https://github.com/YounesBDz"),
+            Ok("https://github.com/YounesBDz")
+        );
+        assert_eq!(
+            validate_github_url("https://github.com/YounesBDz/voltopt"),
+            Ok("https://github.com/YounesBDz/voltopt")
+        );
+        assert_eq!(
+            validate_github_url("  https://github.com/YounesBDz/voltopt/releases  "),
+            Ok("https://github.com/YounesBDz/voltopt/releases")
+        );
+    }
+
+    #[test]
+    fn rejects_shell_metacharacters_and_other_hosts() {
+        assert!(validate_github_url("https://github.com/YounesBDz&calc").is_err());
+        assert!(validate_github_url("https://github.com/YounesBDz/voltopt&calc").is_err());
+        assert!(validate_github_url("https://github.com/YounesBDz/voltopt|calc").is_err());
+        assert!(validate_github_url("https://github.com/YounesBDz/voltopt;calc").is_err());
+        assert!(validate_github_url("https://github.com/YounesBDz/voltopt?a=1").is_err());
+        assert!(validate_github_url("https://github.com/OtherUser/voltopt").is_err());
+        assert!(validate_github_url("http://github.com/YounesBDz/voltopt").is_err());
+        assert!(validate_github_url("javascript:alert(1)").is_err());
+    }
 }

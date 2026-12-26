@@ -2,6 +2,13 @@
 
 All notable changes to **VoltOpt** are documented here.
 
+## [v3.0.2] — Security Hardening (Opener Plugin, Strict CSP & Release Workflow Fix)
+
+- **Replaced `cmd /C start` in `open_external_url` with `tauri-plugin-opener`:** Eliminates shell command injection risk (`&`, `|`, etc.) and restricts URLs strictly to `https://github.com/YounesBDz/*` with safe ASCII character validation and unit tests.
+- **Enabled Content Security Policy (CSP) in `tauri.conf.json`:** Replaced `"csp": null` with `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'`.
+- **Removed unnecessary `-ExecutionPolicy Bypass`** from inline PowerShell `-Command` calls in `src-tauri/src/system.rs`.
+- **Fixed `.github/workflows/release.yml` fallback tag:** Dynamically reads the crate version from `src-tauri/Cargo.toml` instead of falling back to hardcoded `v2.1.3`.
+
 ## [v3.0.1] — Complete UI/UX Redesign (Accessibility, Charts & Preview Modal)
 
 - **Sidebar:** Thin dark/light custom scrollbars, removed numbered prefixes (`1.`, `2.`), consistent 16×16 stroke SVG icon set, collapsible navigation groups, and clean status-text footer (`Backup Saved` / `Administrator`).

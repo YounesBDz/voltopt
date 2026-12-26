@@ -62,14 +62,7 @@ pub fn run_hidden(program: &str, args: &[&str]) -> Result<String, String> {
 pub fn run_powershell(script: &str) -> Result<String, String> {
     run_hidden(
         "powershell.exe",
-        &[
-            "-NoProfile",
-            "-NonInteractive",
-            "-ExecutionPolicy",
-            "Bypass",
-            "-Command",
-            script,
-        ],
+        &["-NoProfile", "-NonInteractive", "-Command", script],
     )
 }
 
