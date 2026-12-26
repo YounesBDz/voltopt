@@ -13,10 +13,6 @@ Snapshots your machine before changing anything, checks for external drift befor
   <a href="https://github.com/YounesBDz/voltopt/releases/latest">
     <img src="assets/get-it-on-github.svg" height="48" alt="Get it on GitHub" />
   </a>
-  &nbsp;&nbsp;
-  <a href="https://github.com/YounesBDz/voltopt/releases/download/v3.1.2/VoltOpt-v3.1.2-Universal.zip">
-    <img src="assets/download-zip.svg" height="48" alt="Download Portable ZIP" />
-  </a>
 </p>
 
 <p>
