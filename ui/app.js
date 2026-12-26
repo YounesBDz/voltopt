@@ -17,6 +17,7 @@ const state = {
   timeHist: [],
   pollMs: 2500,
   pollTimer: null,
+  telemetryBusy: false,
   lastAuditText: "",
   ramBeforeGb: null,
   stParent: null,
@@ -347,7 +348,8 @@ function barClassForPct(pct, defaultCls = "") {
 }
 
 async function refreshTelemetry() {
-  if (!invoke) return;
+  if (!invoke || state.telemetryBusy) return;
+  state.telemetryBusy = true;
   try {
     const [t, ext] = await Promise.all([invoke("get_live_telemetry"), invoke("get_extended_metrics")]);
     state.isAdmin = t.is_admin;
@@ -452,7 +454,8 @@ async function refreshTelemetry() {
     $("mon-temp-box").innerHTML = tempHtml;
     $("thermal-stats").innerHTML = tempHtml + (state.profile ? `<div class="row-item"><span>Device</span><strong>${esc(shortenHardwareModel(state.profile.manufacturer, state.profile.model))}</strong></div>` : "");
     $("mon-disk-box").innerHTML = ext.drives.map((d) => `<div class="row-item"><span>${esc(d.mount)}</span><span class="tabular">${(d.total_gb - d.free_gb).toFixed(0)} GB used / ${d.total_gb.toFixed(0)} GB (${d.used_pct}%)</span></div>`).join("");
-  } catch (e) { console.error(e); }
+  } catch (e) { console.error("Telemetry refresh failed:", e); }
+  finally { state.telemetryBusy = false; }
 }
 
 // Health Ring Arc + Inactive Optimizations Links
@@ -920,9 +923,25 @@ document.addEventListener("keydown", (e) => {
 
 // Polling & Global
 function startPolling() {
-  if (state.pollTimer) clearInterval(state.pollTimer);
-  state.pollTimer = setInterval(refreshTelemetry, state.pollMs);
+  if (state.pollTimer) clearTimeout(state.pollTimer);
+  state.pollTimer = null;
+  if (document.hidden) return;
+
+  const tick = async () => {
+    await refreshTelemetry();
+    if (!document.hidden) state.pollTimer = setTimeout(tick, state.pollMs);
+  };
+  tick();
 }
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    if (state.pollTimer) clearTimeout(state.pollTimer);
+    state.pollTimer = null;
+  } else {
+    startPolling();
+  }
+});
 $("sel-poll").addEventListener("change", (e) => { state.pollMs = Number(e.target.value) || 2500; startPolling(); showToast(`Refresh interval set to ${state.pollMs / 1000}s`, "ok"); });
 $("btn-refresh-all").addEventListener("click", () => { refreshTelemetry(); refreshTweaks(); showToast("Metrics refreshed", "ok"); });
 const openGh = () => invoke("open_external_url", { url: "https://github.com/YounesBDz/voltopt" });
