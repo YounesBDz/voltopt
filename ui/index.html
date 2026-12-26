@@ -171,7 +171,7 @@
         <button id="btn-relaunch-admin" class="btn btn-outline btn-xs hidden" type="button">Relaunch as Administrator</button>
         <div class="footer-links">
           <button id="btn-open-github" class="link-btn" type="button" title="Open https://github.com/YounesBDz/voltopt">YounesBDz/voltopt</button>
-          <span class="small muted">v3.1.0</span>
+          <span class="small muted">v3.1.1</span>
         </div>
       </div>
     </aside>
@@ -186,6 +186,7 @@
         <div class="topbar-actions">
           <span class="live-indicator" title="Live telemetry active">
             <span class="live-dot" aria-hidden="true"></span>
+            <span class="live-label">LIVE</span>
             <span id="live-clock">--:--:--</span>
           </span>
           <button id="btn-theme-toggle" class="icon-btn" type="button" title="Switch to Light Mode" aria-label="Toggle Light or Dark Theme">
@@ -224,6 +225,7 @@
           <div class="hero-actions">
             <button id="btn-apply-all" class="btn btn-primary" type="button">
               <span class="spinner hidden" aria-hidden="true"></span>
+              <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
               <span class="btn-label">Optimize for Gaming</span>
             </button>
             <button id="btn-undo-all" class="btn btn-secondary" type="button">
@@ -233,8 +235,8 @@
           </div>
         </div>
 
-        <!-- Uniform 5-Card Metric Strip (Title, Main Value, Bar/Sparkline, Detail Line) -->
-        <div class="grid-5">
+        <!-- Uniform 4-Card Hardware Metric Strip (CPU, GPU, Memory, System Disk) -->
+        <div class="grid-4">
           <article class="metric-card">
             <div class="metric-head">
               <img src="assets/cpu.svg" width="20" height="20" alt="" aria-hidden="true" />
@@ -278,76 +280,85 @@
             <div class="bar-track"><div id="disk-bar" class="bar-fill"></div></div>
             <div id="disk-detail" class="metric-foot">--</div>
           </article>
-
-          <article class="metric-card">
-            <div class="metric-head">
-              <img src="assets/network.svg" width="20" height="20" alt="" aria-hidden="true" />
-              <span class="metric-title">Network</span>
-              <span class="metric-subtag" title="Combined live download and upload speed">Throughput</span>
-            </div>
-            <div id="net-live" class="metric-value">--</div>
-            <canvas id="net-spark" class="spark-canvas" width="180" height="20" aria-hidden="true"></canvas>
-            <div id="net-detail" class="metric-foot">Down -- · Up --</div>
-          </article>
         </div>
 
-        <!-- Gaming Mode Quick-Switch Bar -->
-        <div class="panel gm-quick-panel">
-          <div class="panel-head" style="margin-bottom:10px;">
-            <div>
-              <h3>Gaming Mode</h3>
-              <p id="dash-gm-sub" class="muted small">Choose a temporary session profile — restores cleanly when turned off</p>
-            </div>
-            <div class="inline-actions">
-              <span id="dash-gm-badge" class="badge">Standby</span>
-              <button id="btn-dash-gm-stop" class="btn btn-secondary btn-xs hidden" type="button">End &amp; Restore</button>
-            </div>
-          </div>
-          <div class="gm-quick-grid">
-            <button class="gm-profile-card" data-gm-profile="Competitive" type="button">
-              <span class="gm-card-title">Competitive</span>
-              <span class="gm-card-desc">EPP 0 · Max responsiveness &amp; lowest latency</span>
-            </button>
-            <button class="gm-profile-card" data-gm-profile="Balanced" type="button">
-              <span class="gm-card-title">Balanced</span>
-              <span class="gm-card-desc">Game Mode ON · Smart thermal &amp; clock balance</span>
-            </button>
-            <button class="gm-profile-card" data-gm-profile="Quality" type="button">
-              <span class="gm-card-title">Quality</span>
-              <span class="gm-card-desc">EPP 15 · Cooler acoustics for long sessions</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Lower Stretching Row (Chart + Timestamped Recent Activity) -->
-        <div class="grid-2 dashboard-lower">
-          <article class="panel">
+        <!-- 62% / 38% Lower Split: Performance History + Stacked Gaming Mode & Recent Activity -->
+        <div class="dashboard-split">
+          <article class="panel chart-panel">
             <div class="panel-head">
-              <h3>Live CPU &amp; Memory Usage</h3>
-              <button class="link-btn" data-jump="monitor" type="button">Open Live Monitor &rarr;</button>
+              <div class="inline-actions">
+                <h3>Performance History</h3>
+                <span class="badge ok">LIVE</span>
+              </div>
+              <div class="legend-items">
+                <span><i class="sw violet"></i>CPU <strong id="leg-cpu" class="tabular">--%</strong></span>
+                <span><i class="sw emerald"></i>RAM <strong id="leg-ram" class="tabular">--%</strong></span>
+                <button class="link-btn" data-jump="monitor" type="button" style="margin-left:6px;">Monitor &rarr;</button>
+              </div>
             </div>
-            <div class="chart-wrap">
-              <canvas id="dash-chart" class="chart-canvas" width="560" height="190"></canvas>
+            <div class="chart-wrap chart-wrap-tall">
+              <canvas id="dash-chart" class="chart-canvas" width="640" height="240"></canvas>
               <div id="dash-chart-tip" class="chart-tooltip hidden"></div>
             </div>
-            <div class="chart-legend">
-              <div class="legend-items">
-                <span><i class="sw violet"></i>CPU: <strong id="leg-cpu" class="tabular">--%</strong></span>
-                <span><i class="sw emerald"></i>Memory: <strong id="leg-ram" class="tabular">--%</strong></span>
-              </div>
-              <span class="muted">Hover chart to inspect samples</span>
-            </div>
           </article>
 
-          <article class="panel">
-            <div class="panel-head">
-              <h3>Recent Activity</h3>
-              <span id="reboot-banner" class="badge warn hidden">Restart recommended</span>
+          <article class="panel gm-right-panel">
+            <div class="panel-head" style="margin-bottom:8px;">
+              <div>
+                <h3>Gaming Mode</h3>
+                <p id="dash-gm-sub" class="muted small">Temporary session profile — restores cleanly on exit</p>
+              </div>
+              <div class="inline-actions">
+                <span id="dash-gm-badge" class="badge">Standby</span>
+                <button id="btn-dash-gm-stop" class="btn btn-secondary btn-xs hidden" type="button">End</button>
+              </div>
             </div>
-            <div id="activity-feed" class="activity-feed">
-              <div class="empty-state" id="activity-empty">
-                <strong>No system changes recorded in this session</strong>
-                <span>Click <em>Optimize for Gaming</em> to preview recommended tweaks, or open <em>Laptop Optimization</em> to toggle individual settings.</span>
+
+            <div class="gm-stack">
+              <button class="gm-profile-card" data-gm-profile="Competitive" type="button">
+                <span class="gm-card-ico" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg>
+                </span>
+                <span class="gm-card-body">
+                  <span class="gm-card-title">Competitive</span>
+                  <span class="gm-card-desc">EPP 0 · Lowest latency</span>
+                </span>
+                <svg class="gm-card-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              </button>
+
+              <button class="gm-profile-card" data-gm-profile="Balanced" type="button">
+                <span class="gm-card-ico" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3v18M5 8l7-5 7 5M3 14h6l-3 5-3-5zM15 14h6l-3 5-3-5z"/></svg>
+                </span>
+                <span class="gm-card-body">
+                  <span class="gm-card-title">Balanced</span>
+                  <span class="gm-card-desc">Smart thermal &amp; clock balance</span>
+                </span>
+                <svg class="gm-card-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              </button>
+
+              <button class="gm-profile-card" data-gm-profile="Quality" type="button">
+                <span class="gm-card-ico" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="2" y1="14" x2="6" y2="14"/><line x1="10" y1="8" x2="14" y2="8"/><line x1="18" y1="16" x2="22" y2="16"/></svg>
+                </span>
+                <span class="gm-card-body">
+                  <span class="gm-card-title">Quality</span>
+                  <span class="gm-card-desc">EPP 15 · Cooler acoustics</span>
+                </span>
+                <svg class="gm-card-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              </button>
+            </div>
+
+            <div class="gm-activity-block">
+              <div class="panel-head" style="margin-bottom:6px;">
+                <h4 class="mini-heading">Recent Activity</h4>
+                <span id="reboot-banner" class="badge warn hidden">Restart recommended</span>
+              </div>
+              <div id="activity-feed" class="activity-feed activity-compact">
+                <div class="empty-state" id="activity-empty">
+                  <strong>No changes in this session</strong>
+                  <span>Click <em>Optimize for Gaming</em> or pick a profile above.</span>
+                </div>
               </div>
             </div>
           </article>

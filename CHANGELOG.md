@@ -2,6 +2,12 @@
 
 All notable changes to **VoltOpt** are documented here.
 
+## [v3.1.1] — Executive Dashboard Layout (62/38 Split, Hero Glow & Stacked Gaming Mode)
+
+- **Hero Card & Topbar Polish:** Added glowing electric-violet left accent rail on the PC Readiness hero card, lightning icon on the **Optimize for Gaming** primary button, and a crisp bordered `LIVE` pill in the topbar.
+- **Balanced 4-Card Hardware Strip:** Streamlined Dashboard top metrics to a breathable 4-column grid (**CPU**, **GPU**, **Memory**, **System Disk**; live network throughput remains in Live Monitor & Network Optimizer).
+- **62% / 38% Dashboard Split:** Full-height **Performance History** smooth Bezier spline chart with inline `LIVE` badge & CPU/RAM legend on the left, paired with **Gaming Mode** stacked icon profile cards (**Competitive** / **Balanced** / **Quality** with active glow & checkmark) and compact **Recent Activity** on the right.
+
 ## [v3.1.0] — Fast & Smooth Performance Engine + Gaming UI/UX Upgrade
 
 - **Ultra-Lightweight Rust Telemetry (`TelemetryCache`):** Fast dashboard ticks now only refresh CPU & RAM; `nvidia-smi.exe` polling is cached for 5s and full process enumeration is throttled to 15s (full process scans run on demand in Process Manager / RAM Booster).

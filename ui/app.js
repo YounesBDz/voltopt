@@ -1,4 +1,4 @@
-// VoltOpt v3.1.0 — Fast & Smooth 20-Page Windows PC & Gaming Optimizer
+// VoltOpt v3.1.1 — Fast & Smooth 20-Page Windows PC & Gaming Optimizer
 // Author: YounesBDz (https://github.com/YounesBDz)
 // Repository: https://github.com/YounesBDz/voltopt
 // License: MIT
@@ -479,16 +479,16 @@ async function refreshTelemetry() {
       $("disk-detail").textContent = `${c.free_gb.toFixed(0)} GB free on ${c.mount}`;
     }
 
-    // Network Card
+    // Network throughput (Live Monitor + optional Dashboard card)
     const totNet = ext.net_rx_kbs + ext.net_tx_kbs;
     const netFmt = totNet >= 1024 ? `${(totNet / 1024).toFixed(1)} MB/s` : `${totNet.toFixed(1)} KB/s`;
-    $("net-live").textContent = netFmt;
-    $("net-detail").textContent = `Down ${ext.net_rx_kbs.toFixed(0)} KB/s · Up ${ext.net_tx_kbs.toFixed(0)} KB/s`;
-    $("mon-net-badge").textContent = netFmt;
+    setText("net-live", netFmt);
+    setText("net-detail", `Down ${ext.net_rx_kbs.toFixed(0)} KB/s · Up ${ext.net_tx_kbs.toFixed(0)} KB/s`);
+    setText("mon-net-badge", netFmt);
 
     // Legend current values
-    $("leg-cpu").textContent = `${t.cpu_usage_pct.toFixed(1)}%`;
-    $("leg-ram").textContent = `${t.ram_pct}%`;
+    setText("leg-cpu", `${t.cpu_usage_pct.toFixed(1)}%`);
+    setText("leg-ram", `${t.ram_pct}%`);
 
     state.cpuHist.push(t.cpu_usage_pct);
     state.ramHist.push(t.ram_pct);
