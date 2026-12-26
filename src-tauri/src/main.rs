@@ -30,7 +30,7 @@ use suite::{
     scan_junk_files, toggle_startup_item, CleanResult, CleanScanReport, DiskReport, DriverItem,
     MemoryOverview, ProcessItem, RestorePointItem, SecurityOverview, StartupItem,
 };
-use sysinfo::{Networks, System};
+use sysinfo::{Networks, ProcessesToUpdate, System};
 use system::{
     collect_live_telemetry, collect_tweak_statuses, detect_laptop_profile, execute_deep_audit,
     is_elevated, run_ping_diagnostics, run_powershell, DeepAuditReport, LaptopProfile,
@@ -43,6 +43,7 @@ struct AppState {
     sys: Mutex<System>,
     networks: Mutex<Networks>,
     last_net_tick: Mutex<Instant>,
+    last_process_refresh: Mutex<Instant>,
     profile: Mutex<LaptopProfile>,
     is_admin: bool,
 }
@@ -62,6 +63,14 @@ fn get_live_telemetry(state: State<'_, AppState>) -> LiveTelemetry {
         .unwrap_or_else(|e| e.into_inner())
         .clone();
     let mut sys = state.sys.lock().unwrap_or_else(|e| e.into_inner());
+    let mut process_tick = state
+        .last_process_refresh
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    if process_tick.elapsed() >= std::time::Duration::from_secs(15) {
+        sys.refresh_processes(ProcessesToUpdate::All, false);
+        *process_tick = Instant::now();
+    }
     collect_live_telemetry(&mut sys, state.is_admin, &profile)
 }
 
@@ -218,6 +227,13 @@ fn get_ram_overview(state: State<'_, AppState>) -> MemoryOverview {
 #[tauri::command]
 fn get_all_processes(state: State<'_, AppState>) -> Vec<ProcessItem> {
     let mut sys = state.sys.lock().unwrap_or_else(|e| e.into_inner());
+    // Refresh process inventory only when Process Manager is opened.
+    sys.refresh_processes(ProcessesToUpdate::All, false);
+    let mut process_tick = state
+        .last_process_refresh
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    *process_tick = Instant::now();
     get_processes_list(&mut sys)
 }
 
@@ -346,6 +362,7 @@ fn main() {
             sys: Mutex::new(sys),
             networks: Mutex::new(networks),
             last_net_tick: Mutex::new(Instant::now()),
+            last_process_refresh: Mutex::new(Instant::now()),
             profile: Mutex::new(profile),
             is_admin: admin,
         })
