@@ -2,6 +2,16 @@
 
 All notable changes to **VoltOpt** are documented here.
 
+## [v4.0.0] — Pure Rust Native UI (`egui` / `eframe`), Safety Audit & 43 Automated Tests
+
+- **100% Pure Rust Native UI (`native-ui`):** Built a zero-WebView2 native desktop interface using `egui`/`eframe` with 28 local GPU-painted vector icons, Dark Graphite & Crisp Light themes, overlap-proof responsive layouts, AccessKit/Windows UI Automation roles, confirmation modals for destructive actions, and `0 Hz` repaint sleep when hidden in the System Tray.
+- **Strict Process Exit-Code Enforcement (`system.rs`):** Fixed `run_hidden()` via `evaluate_process_output()` so non-zero exit codes are never treated as success when stdout contains text.
+- **Atomic Verified Backups & Hard Abort (`optimizer.rs`):** Backup snapshots are written atomically (`.json.tmp` → JSON verification → rename → re-verify). Both `apply_gaming_optimizations()` and `toggle_single_setting()` abort with zero system mutations if backup creation or verification fails.
+- **Checked Rollback & Accurate Reporting (`optimizer.rs`):** Refactored `undo_gaming_optimizations()` onto testable `RestoreOps` + `execute_backup_restore()`: every registry, `powercfg`, PowerShell, `netsh`, and `bcdedit` result is checked; failed operations never increment restored counts or clear failed `touched.json` keys.
+- **Tri-State Windows Security (`suite.rs`, `native-ui`, `ui`):** Replaced ambiguous `bool` flags with `Option<bool>` + `probe_error` so unavailable security queries display `UNKNOWN` instead of falsely reporting `DISABLED`.
+- **Hardened Validation & Bug Fixes:** Added cleaner category allow-listing, storage path validation, PowerShell metacharacter sanitization for restore points, `voltopt-native.exe` process protection, `dxdiag`/`msconfig` Windows tools, fixed Defender signature update command (`update_defs`), fixed Benchmark Before/After ordering, and added `try/catch` guards to all Tauri frontend `invoke()` handlers.
+- **Automated Test Suite & UIA Verification:** Added 43 workspace unit/integration tests (`cargo test --workspace`) covering exit codes, backup failures, mocked partial undo failures, security tri-state parsing, validation guards, settings persistence, and real benchmarks, plus a live Windows UI Automation test script (`scripts/test_uia.ps1`).
+
 ## [v3.1.2] — HiDPI Chart Fix, Flexible Window Sizing & Clean Navigation
 
 - **Fixed Performance History Chart Aspect Ratio & HiDPI Rendering:** Dynamically syncs canvas internal pixel dimensions to container size and `devicePixelRatio` on draw and window resize — eliminating stretched labels and blurry curves across all resolutions and DPI scales (100%, 125%, 150%).

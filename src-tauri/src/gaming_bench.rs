@@ -193,9 +193,25 @@ fn load_saved_game_profiles() -> std::collections::HashMap<String, String> {
         .unwrap_or_default()
 }
 
+pub fn validate_gaming_profile(profile: &str) -> Result<&'static str, String> {
+    match profile.trim() {
+        "Balanced" => Ok("Balanced"),
+        "Competitive" => Ok("Competitive"),
+        "Quality" => Ok("Quality"),
+        other => Err(format!(
+            "Invalid gaming profile '{other}'. Expected Balanced, Competitive, or Quality."
+        )),
+    }
+}
+
 pub fn save_game_profile(game_id: &str, profile: &str) -> Result<(), String> {
+    let trimmed_id = game_id.trim();
+    if trimmed_id.is_empty() {
+        return Err("Game ID cannot be empty.".into());
+    }
+    let valid_profile = validate_gaming_profile(profile)?;
     let mut map = load_saved_game_profiles();
-    map.insert(game_id.to_string(), profile.to_string());
+    map.insert(trimmed_id.to_string(), valid_profile.to_string());
     let p = voltopt_data_dir().join("game_profiles.json");
     let json = serde_json::to_string_pretty(&map).map_err(|e| e.to_string())?;
     fs::write(p, json).map_err(|e| format!("Failed to save game profile: {e}"))
@@ -302,27 +318,30 @@ pub fn activate_gaming_mode(
     profile: &str,
     game_name: Option<String>,
 ) -> Result<GamingSessionState, String> {
+    let valid_profile = validate_gaming_profile(profile)?;
     let prev_gm = reg_get_u32(
         HKEY_CURRENT_USER,
         r"Software\Microsoft\GameBar",
         "AutoGameModeEnabled",
     );
     let mut changes = Vec::new();
+    let mut errors = Vec::new();
 
-    if let Ok((key, _)) =
-        RegKey::predef(HKEY_CURRENT_USER).create_subkey(r"Software\Microsoft\GameBar")
+    match RegKey::predef(HKEY_CURRENT_USER)
+        .create_subkey(r"Software\Microsoft\GameBar")
+        .and_then(|(key, _)| key.set_value("AutoGameModeEnabled", &1u32))
     {
-        let _ = key.set_value("AutoGameModeEnabled", &1u32);
-        changes.push("Enabled Windows Game Mode (AutoGameModeEnabled = 1)".into());
+        Ok(()) => changes.push("Enabled Windows Game Mode (AutoGameModeEnabled = 1)".into()),
+        Err(e) => errors.push(format!("Game Mode registry write failed: {e}")),
     }
 
     // Profile-aware AC EPP tuning (safe, reversible via backup/end-session)
-    let epp_val = match profile {
+    let epp_val = match valid_profile {
         "Competitive" => "0",
         "Quality" => "15",
         _ => "10",
     };
-    let _ = run_hidden(
+    match run_hidden(
         "powercfg.exe",
         &[
             "/setacvalueindex",
@@ -331,15 +350,25 @@ pub fn activate_gaming_mode(
             "36687f9e-e3a5-4dbf-b1dc-15eb381c6863",
             epp_val,
         ],
-    );
-    let _ = run_hidden("powercfg.exe", &["/setactive", "SCHEME_CURRENT"]);
-    changes.push(format!(
-        "Applied {profile} profile AC Energy Performance Preference (EPP = {epp_val})"
-    ));
+    )
+    .and_then(|_| run_hidden("powercfg.exe", &["/setactive", "SCHEME_CURRENT"]))
+    {
+        Ok(_) => changes.push(format!(
+            "Applied {valid_profile} profile AC Energy Performance Preference (EPP = {epp_val})"
+        )),
+        Err(e) => errors.push(format!("AC EPP powercfg update failed: {e}")),
+    }
+
+    if changes.is_empty() {
+        return Err(errors.join("; "));
+    }
+    for err in errors {
+        changes.push(format!("Warning: {err}"));
+    }
 
     let session = GamingSessionState {
         active: true,
-        profile: profile.into(),
+        profile: valid_profile.into(),
         game_name,
         started_at: Some(Local::now().format("%H:%M:%S").to_string()),
         prev_game_mode: prev_gm,
@@ -352,15 +381,20 @@ pub fn activate_gaming_mode(
 
 pub fn deactivate_gaming_mode() -> Result<GamingSessionState, String> {
     let prev = get_gaming_session();
+    let mut summary = Vec::new();
+    let mut errors = Vec::new();
+
     if let Some(gm) = prev.prev_game_mode {
-        if let Ok((key, _)) =
-            RegKey::predef(HKEY_CURRENT_USER).create_subkey(r"Software\Microsoft\GameBar")
+        match RegKey::predef(HKEY_CURRENT_USER)
+            .create_subkey(r"Software\Microsoft\GameBar")
+            .and_then(|(key, _)| key.set_value("AutoGameModeEnabled", &gm))
         {
-            let _ = key.set_value("AutoGameModeEnabled", &gm);
+            Ok(()) => summary.push(format!("Restored Windows Game Mode (AutoGameModeEnabled = {gm}).")),
+            Err(e) => errors.push(format!("Failed to restore Game Mode: {e}")),
         }
     }
     // Restore balanced AC EPP (33) cleanly when exiting temporary gaming mode
-    let _ = run_hidden(
+    match run_hidden(
         "powercfg.exe",
         &[
             "/setacvalueindex",
@@ -369,8 +403,16 @@ pub fn deactivate_gaming_mode() -> Result<GamingSessionState, String> {
             "36687f9e-e3a5-4dbf-b1dc-15eb381c6863",
             "33",
         ],
-    );
-    let _ = run_hidden("powercfg.exe", &["/setactive", "SCHEME_CURRENT"]);
+    )
+    .and_then(|_| run_hidden("powercfg.exe", &["/setactive", "SCHEME_CURRENT"]))
+    {
+        Ok(_) => summary.push("Restored balanced AC power responsiveness (EPP = 33).".into()),
+        Err(e) => errors.push(format!("Failed to restore AC EPP: {e}")),
+    }
+
+    if !errors.is_empty() {
+        return Err(errors.join("; "));
+    }
 
     let cleared = GamingSessionState {
         active: false,
@@ -378,9 +420,7 @@ pub fn deactivate_gaming_mode() -> Result<GamingSessionState, String> {
         game_name: None,
         started_at: None,
         prev_game_mode: None,
-        changes_summary: vec![
-            "Restored previous Windows Game Mode and AC power responsiveness.".into(),
-        ],
+        changes_summary: summary,
     };
     let _ = fs::remove_file(session_file());
     Ok(cleared)
@@ -401,6 +441,15 @@ pub fn run_system_benchmark(
     sys: &mut System,
     label: &str,
     is_baseline: bool,
+) -> Result<BenchmarkRun, String> {
+    run_system_benchmark_with_history_path(sys, label, is_baseline, &benchmarks_file())
+}
+
+pub fn run_system_benchmark_with_history_path(
+    sys: &mut System,
+    label: &str,
+    is_baseline: bool,
+    history_path: &Path,
 ) -> Result<BenchmarkRun, String> {
     // 1. Real CPU compute benchmark (deterministic integer + float math loop)
     let t_cpu = Instant::now();
@@ -477,11 +526,14 @@ pub fn run_system_benchmark(
         is_baseline,
     };
 
-    let mut history = load_benchmark_history();
+    let mut history: Vec<BenchmarkRun> = fs::read_to_string(history_path)
+        .ok()
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .unwrap_or_default();
     history.insert(0, run.clone());
     history.truncate(25);
     if let Ok(json) = serde_json::to_string_pretty(&history) {
-        let _ = fs::write(benchmarks_file(), json);
+        let _ = fs::write(history_path, json);
     }
 
     Ok(run)
@@ -505,5 +557,37 @@ mod tests {
             Some("Marvel Rivals")
         );
         assert_eq!(parse_vdf_kv(sample, "appid").as_deref(), Some("2767030"));
+    }
+
+    #[test]
+    fn validates_gaming_profiles_and_rejects_bad_inputs() {
+        assert_eq!(validate_gaming_profile("Balanced").unwrap(), "Balanced");
+        assert_eq!(
+            validate_gaming_profile(" Competitive ").unwrap(),
+            "Competitive"
+        );
+        assert_eq!(validate_gaming_profile("Quality").unwrap(), "Quality");
+        assert!(validate_gaming_profile("TurboMax").is_err());
+        assert!(save_game_profile("", "Balanced").is_err());
+        assert!(save_game_profile("steam:123", "InvalidProfile").is_err());
+    }
+
+    #[test]
+    fn real_system_benchmark_produces_positive_metrics() {
+        let mut sys = System::new().unwrap();
+        let hist = std::env::temp_dir().join(format!(
+            "voltopt_bench_hist_{}.json",
+            std::process::id()
+        ));
+        let run =
+            run_system_benchmark_with_history_path(&mut sys, "Unit Test Run", true, &hist).unwrap();
+        assert_eq!(run.label, "Unit Test Run");
+        assert!(run.is_baseline);
+        assert!(run.cpu_score > 0);
+        assert!(run.mem_mb_per_sec > 0.0);
+        assert!(run.disk_write_mb_s > 0.0);
+        assert!(run.disk_read_mb_s > 0.0);
+        assert!(hist.exists());
+        let _ = fs::remove_file(&hist);
     }
 }

@@ -760,30 +760,46 @@ $("btn-dash-gm-stop")?.addEventListener("click", async () => {
   }
 });
 async function loadGames() {
-  const games = await invoke("get_detected_games");
-  if (games.length === 0) {
-    $("games-library").innerHTML = `<div class="empty-state"><img src="assets/empty-games.svg" width="160" alt="" aria-hidden="true"/><strong>No Steam or Epic Games found</strong><span>Games installed in standard Steam or Epic library folders appear here automatically.</span></div>`;
-    return;
+  try {
+    const games = await invoke("get_detected_games");
+    if (games.length === 0) {
+      $("games-library").innerHTML = `<div class="empty-state"><img src="assets/empty-games.svg" width="160" alt="" aria-hidden="true"/><strong>No Steam or Epic Games found</strong><span>Games installed in standard Steam or Epic library folders appear here automatically.</span></div>`;
+      return;
+    }
+    $("games-library").innerHTML = games.map((g) => `<div class="row-item"><div class="row-main"><div class="row-title">${esc(g.name)} <span class="badge">${esc(g.launcher)}</span></div><div class="row-sub" title="${esc(g.install_dir)}">${esc(g.install_dir)}</div></div><select class="input-box game-prof-sel" data-id="${esc(g.id)}"><option ${g.profile === "Balanced" ? "selected" : ""}>Balanced</option><option ${g.profile === "Competitive" ? "selected" : ""}>Competitive</option><option ${g.profile === "Quality" ? "selected" : ""}>Quality</option></select></div>`).join("");
+    $("games-library").querySelectorAll(".game-prof-sel").forEach((sel) => sel.addEventListener("change", async (e) => {
+      try {
+        await invoke("set_game_profile", { gameId: e.target.dataset.id, profile: e.target.value });
+        showToast(`Saved ${e.target.value} profile`, "ok");
+      } catch (err) {
+        showToast(String(err), "error");
+      }
+    }));
+  } catch (e) {
+    showToast(`Game scan failed: ${e}`, "error");
   }
-  $("games-library").innerHTML = games.map((g) => `<div class="row-item"><div class="row-main"><div class="row-title">${esc(g.name)} <span class="badge">${esc(g.launcher)}</span></div><div class="row-sub" title="${esc(g.install_dir)}">${esc(g.install_dir)}</div></div><select class="input-box game-prof-sel" data-id="${esc(g.id)}"><option ${g.profile === "Balanced" ? "selected" : ""}>Balanced</option><option ${g.profile === "Competitive" ? "selected" : ""}>Competitive</option><option ${g.profile === "Quality" ? "selected" : ""}>Quality</option></select></div>`).join("");
-  $("games-library").querySelectorAll(".game-prof-sel").forEach((sel) => sel.addEventListener("change", async (e) => {
-    await invoke("set_game_profile", { gameId: e.target.dataset.id, profile: e.target.value });
-    showToast(`Saved ${e.target.value} profile`, "ok");
-  }));
 }
 $("btn-games-refresh").addEventListener("click", loadGames);
 $("btn-gm-start").addEventListener("click", async () => {
   const profile = $("gm-profile").value;
-  await invoke("start_gaming_mode", { profile, gameName: null });
-  showToast(`Gaming Mode (${profile}) activated`, "ok");
-  appendLog("ok", "Gaming Mode", `Activated ${profile} profile.`);
-  loadGamingMode();
+  try {
+    await invoke("start_gaming_mode", { profile, gameName: null });
+    showToast(`Gaming Mode (${profile}) activated`, "ok");
+    appendLog("ok", "Gaming Mode", `Activated ${profile} profile.`);
+    loadGamingMode();
+  } catch (e) {
+    showToast(String(e), "error");
+  }
 });
 $("btn-gm-stop").addEventListener("click", async () => {
-  await invoke("stop_gaming_mode");
-  showToast("Gaming Mode ended — temporary changes restored", "ok");
-  appendLog("ok", "Gaming Mode", "Restored previous session settings.");
-  loadGamingMode();
+  try {
+    await invoke("stop_gaming_mode");
+    showToast("Gaming Mode ended — temporary changes restored", "ok");
+    appendLog("ok", "Gaming Mode", "Restored previous session settings.");
+    loadGamingMode();
+  } catch (e) {
+    showToast(String(e), "error");
+  }
 });
 
 // RAM Booster
@@ -921,14 +937,30 @@ $("btn-drv-refresh").addEventListener("click", async () => {
   } catch (e) { showToast(String(e), "error"); } finally { setBtnLoading("btn-drv-refresh", false); }
 });
 
+function fmtTriStateBadge(val, trueLbl = "Active", falseLbl = "Disabled") {
+  if (val === true) return `<span class="badge ok">${trueLbl}</span>`;
+  if (val === false) return `<span class="badge high">${falseLbl}</span>`;
+  return `<span class="badge warn">Unknown</span>`;
+}
+function fmtTriStateWord(val) {
+  if (val === true) return "On";
+  if (val === false) return "Off";
+  return "Unknown";
+}
 async function loadSecurity() {
-  const s = await invoke("get_security_center");
-  $("sec-info").innerHTML = `<div class="row-item"><span>Microsoft Defender</span><span class="badge ${s.defender_enabled ? "ok" : "high"}">${s.defender_enabled ? "Active" : "Inactive"}</span></div>
-    <div class="row-item"><span>Real-Time Protection</span><span class="badge ${s.realtime_protection ? "ok" : "high"}">${s.realtime_protection ? "On" : "Off"}</span></div>
-    <div class="row-item"><span>Definition Age</span><span class="tabular">${s.signature_age_days >= 0 ? s.signature_age_days + " day(s)" : "Unavailable"}</span></div>`;
-  $("sec-fw").innerHTML = `<div class="row-item"><span>Firewall (Domain / Private / Public)</span><span class="badge ok">${s.firewall_domain ? "On" : "Off"} / ${s.firewall_private ? "On" : "Off"} / ${s.firewall_public ? "On" : "Off"}</span></div>
-    <div class="row-item"><span>Secure Boot</span><span class="badge ${s.secure_boot ? "ok" : "warn"}">${s.secure_boot ? "Enabled" : "Off / Unknown"}</span></div>
-    <div class="row-item"><span>Windows Update Service</span><span class="badge">${esc(s.windows_update_service)}</span></div>`;
+  try {
+    const s = await invoke("get_security_center");
+    const errNote = s.probe_error ? `<div class="row-item"><span class="muted small">Probe note</span><span class="badge warn">${esc(s.probe_error)}</span></div>` : "";
+    $("sec-info").innerHTML = `${errNote}<div class="row-item"><span>Microsoft Defender</span>${fmtTriStateBadge(s.defender_enabled, "Active", "Disabled")}</div>
+      <div class="row-item"><span>Real-Time Protection</span>${fmtTriStateBadge(s.realtime_protection, "On", "Off")}</div>
+      <div class="row-item"><span>Definition Age</span><span class="tabular">${s.signature_age_days >= 0 ? s.signature_age_days + " day(s)" : "Unknown"}</span></div>`;
+    const fwCls = (s.firewall_domain === true && s.firewall_private === true && s.firewall_public === true) ? "ok" : (s.firewall_domain === false || s.firewall_private === false || s.firewall_public === false) ? "high" : "warn";
+    $("sec-fw").innerHTML = `<div class="row-item"><span>Firewall (Domain / Private / Public)</span><span class="badge ${fwCls}">${fmtTriStateWord(s.firewall_domain)} / ${fmtTriStateWord(s.firewall_private)} / ${fmtTriStateWord(s.firewall_public)}</span></div>
+      <div class="row-item"><span>Secure Boot</span>${fmtTriStateBadge(s.secure_boot, "Enabled", "Disabled")}</div>
+      <div class="row-item"><span>Windows Update Service</span><span class="badge">${esc(s.windows_update_service)}</span></div>`;
+  } catch (e) {
+    showToast(`Security scan failed: ${e}`, "error");
+  }
 }
 $("btn-sec-refresh").addEventListener("click", loadSecurity);
 $("btn-def-quick").addEventListener("click", async () => {
@@ -987,22 +1019,34 @@ $("btn-backup-undo-all").addEventListener("click", openUndoModal);
 $("btn-close-undo-modal").addEventListener("click", () => $("undo-diff-modal").classList.add("hidden"));
 $("btn-cancel-undo-modal").addEventListener("click", () => $("undo-diff-modal").classList.add("hidden"));
 $("btn-confirm-undo-modal").addEventListener("click", async () => {
-  const keys = state.diffReport?.has_backup ? Array.from(state.modalSel) : null;
-  const res = await invoke("undo_optimizations", { selectedKeys: keys });
-  res.steps.forEach((s) => appendLog(s.status, s.category, s.message));
-  showToast(res.success ? "Selected settings restored!" : "Administrator privileges required", res.success ? "ok" : "error");
-  $("undo-diff-modal").classList.add("hidden");
-  refreshTweaks(); refreshInlineDiff();
+  try {
+    const keys = state.diffReport?.has_backup ? Array.from(state.modalSel) : null;
+    const res = await invoke("undo_optimizations", { selectedKeys: keys });
+    res.steps.forEach((s) => appendLog(s.status, s.category, s.message));
+    showToast(res.success ? "Selected settings restored!" : "Some settings failed to restore — check Activity Log", res.success ? "ok" : "error");
+    if (res.needs_reboot) $("reboot-banner").classList.remove("hidden");
+    $("undo-diff-modal").classList.add("hidden");
+    refreshTweaks(); refreshInlineDiff();
+  } catch (e) { showToast(String(e), "error"); }
 });
 $("btn-audit-restore-selected").addEventListener("click", async () => {
-  const res = await invoke("undo_optimizations", { selectedKeys: Array.from(state.auditSel) });
-  res.steps.forEach((s) => appendLog(s.status, s.category, s.message));
-  showToast(res.success ? "Selected settings restored!" : "Administrator privileges required", res.success ? "ok" : "error");
-  refreshTweaks(); refreshInlineDiff();
+  try {
+    const res = await invoke("undo_optimizations", { selectedKeys: Array.from(state.auditSel) });
+    res.steps.forEach((s) => appendLog(s.status, s.category, s.message));
+    showToast(res.success ? "Selected settings restored!" : "Some settings failed to restore — check Activity Log", res.success ? "ok" : "error");
+    if (res.needs_reboot) $("reboot-banner").classList.remove("hidden");
+    refreshTweaks(); refreshInlineDiff();
+  } catch (e) { showToast(String(e), "error"); }
 });
 $("btn-refresh-diff").addEventListener("click", refreshInlineDiff);
-$("btn-save-backup-now").addEventListener("click", async () => { await invoke("create_backup_now"); showToast("Backup snapshot saved!", "ok"); refreshBackupInfo(); });
-$("btn-export-backup").addEventListener("click", async () => { const p = await invoke("export_backup_file"); showToast(`Exported backup to ${p}`, "ok"); });
+$("btn-save-backup-now").addEventListener("click", async () => {
+  try { await invoke("create_backup_now"); showToast("Verified backup snapshot saved!", "ok"); refreshBackupInfo(); }
+  catch (e) { showToast(String(e), "error"); }
+});
+$("btn-export-backup").addEventListener("click", async () => {
+  try { const p = await invoke("export_backup_file"); showToast(`Exported backup to ${p}`, "ok"); }
+  catch (e) { showToast(String(e), "error"); }
+});
 
 async function loadRestorePoints() {
   const pts = await invoke("get_system_restore_points");
@@ -1029,8 +1073,10 @@ $("btn-run-audit").addEventListener("click", async () => {
 });
 $("btn-save-audit").addEventListener("click", async () => {
   if (!state.lastAuditText) return;
-  const p = await invoke("save_audit_report", { reportText: state.lastAuditText });
-  showToast(`Saved report to ${p}`, "ok");
+  try {
+    const p = await invoke("save_audit_report", { reportText: state.lastAuditText });
+    showToast(`Saved report to ${p}`, "ok");
+  } catch (e) { showToast(String(e), "error"); }
 });
 
 // Escape closes open modals

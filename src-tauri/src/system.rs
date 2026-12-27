@@ -39,6 +39,32 @@ pub fn touched_file_path() -> PathBuf {
     dir.join("touched.json")
 }
 
+pub fn evaluate_process_output(
+    program: &str,
+    exit_code: Option<i32>,
+    success: bool,
+    stdout: &str,
+    stderr: &str,
+) -> Result<String, String> {
+    let out = stdout.trim().to_string();
+    let err = stderr.trim().to_string();
+    if success {
+        Ok(out)
+    } else {
+        let detail = if !err.is_empty() {
+            err
+        } else if !out.is_empty() {
+            out
+        } else {
+            "no error output".to_string()
+        };
+        Err(format!(
+            "{} failed (exit code {:?}): {}",
+            program, exit_code, detail
+        ))
+    }
+}
+
 pub fn run_hidden(program: &str, args: &[&str]) -> Result<String, String> {
     let output = Command::new(program)
         .args(args)
@@ -46,17 +72,15 @@ pub fn run_hidden(program: &str, args: &[&str]) -> Result<String, String> {
         .output()
         .map_err(|e| format!("Failed to run {}: {}", program, e))?;
 
-    let stdout = String::from_utf8_lossy(&output.stdout).trim().to_string();
-    let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
-    if output.status.success() || !stdout.is_empty() {
-        Ok(stdout)
-    } else {
-        Err(if stderr.is_empty() {
-            format!("{} exited with code {:?}", program, output.status.code())
-        } else {
-            stderr
-        })
-    }
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    evaluate_process_output(
+        program,
+        output.status.code(),
+        output.status.success(),
+        &stdout,
+        &stderr,
+    )
 }
 
 pub fn run_powershell(script: &str) -> Result<String, String> {
@@ -1261,5 +1285,79 @@ $battHealth = if ($battStatic -and $battFull -and $battStatic.DesignedCapacity -
         hardware_summary,
         findings,
         raw_report: txt,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn evaluate_process_output_rejects_nonzero_exit_even_with_stdout() {
+        let res = evaluate_process_output("powercfg.exe", Some(1), false, "Some stdout output", "");
+        assert!(res.is_err());
+        let err = res.unwrap_err();
+        assert!(err.contains("exit code Some(1)"));
+        assert!(err.contains("Some stdout output"));
+    }
+
+    #[test]
+    fn evaluate_process_output_prefers_stderr_on_failure_and_trims_stdout_on_success() {
+        let err = evaluate_process_output("reg.exe", Some(5), false, "out", "Access is denied.")
+            .unwrap_err();
+        assert!(err.contains("Access is denied."));
+
+        let ok = evaluate_process_output("echo", Some(0), true, "  hello world \r\n", "ignored")
+            .unwrap();
+        assert_eq!(ok, "hello world");
+    }
+
+    #[test]
+    fn run_hidden_propagates_nonzero_exit_code_with_stdout() {
+        let res = run_hidden("cmd.exe", &["/C", "echo fake_success & exit /b 5"]);
+        assert!(
+            res.is_err(),
+            "run_hidden must NOT treat non-zero exit code as Ok when stdout is non-empty"
+        );
+        let msg = res.unwrap_err();
+        assert!(msg.contains("5"), "expected exit code 5 in error: {msg}");
+    }
+
+    #[test]
+    fn run_hidden_succeeds_on_zero_exit_code() {
+        let out = run_hidden("cmd.exe", &["/C", "echo voltopt_ok"]).unwrap();
+        assert_eq!(out, "voltopt_ok");
+    }
+
+    #[test]
+    fn telemetry_collection_handles_minimal_hardware_fallback_profile() {
+        let fallback = LaptopProfile {
+            manufacturer: "Generic".into(),
+            model: "Fallback Machine".into(),
+            is_laptop: false,
+            cpu_vendor: "Other".into(),
+            cpu_name: "Unknown CPU".into(),
+            physical_cores: 0,
+            logical_threads: 0,
+            ram_total_gb: 0.0,
+            ram_channels: "Unknown".into(),
+            ram_speed_mhz: 0,
+            gpus: Vec::new(),
+            primary_gpu_name: "Integrated Graphics".into(),
+            primary_gpu_vendor: "Other".into(),
+            primary_vram_gb: 0.0,
+            display_refresh_hz: 60,
+            display_resolution: "1920x1080".into(),
+            active_net_name: "Offline".into(),
+            active_net_type: "Offline".into(),
+            battery_pct: None,
+            on_ac_power: true,
+            has_backup: false,
+        };
+        let mut sys = System::new().unwrap();
+        let mut cache = TelemetryCache::default();
+        let t = collect_live_telemetry(&mut sys, &mut cache, false, &fallback);
+        assert!(t.ram_total_gb >= 0.0);
+        assert!(!t.timestamp.is_empty());
     }
 }

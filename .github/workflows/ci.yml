@@ -22,4 +22,7 @@ jobs:
         uses: Swatinem/rust-cache@v2
 
       - name: Run Clippy (-D warnings)
-        run: cargo clippy --workspace -- -D warnings
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Run Unit & Integration Tests
+        run: cargo test --workspace

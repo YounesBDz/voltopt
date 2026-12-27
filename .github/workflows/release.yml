@@ -28,24 +28,27 @@ jobs:
         uses: Swatinem/rust-cache@v2
 
       - name: Run Clippy
-        run: cargo clippy --workspace -- -D warnings
+        run: cargo clippy --workspace --all-targets -- -D warnings
 
-      - name: Build Release Binary
-        run: cargo build --release -p voltopt
+      - name: Run Unit & Integration Tests
+        run: cargo test --workspace
 
-      - name: Package Portable ZIP & SHA-256 Checksums
+      - name: Build Pure Rust Native Release Binary
+        run: cargo build --release -p voltopt-native
+
+      - name: Package Portable EXE, ZIP & SHA-256 Checksums
         shell: pwsh
         run: |
           $tag = "${{ github.ref_name }}"
           if (-not $tag.StartsWith("v")) {
-            $ver = (Select-String -Path src-tauri/Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"').Matches[0].Groups[1].Value
+            $ver = (Select-String -Path native-ui/Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"').Matches[0].Groups[1].Value
             $tag = "v$ver"
           }
           New-Item -ItemType Directory -Path release-assets -Force | Out-Null
-          $exe = "target/release/voltopt.exe"
+          $exe = "target/release/voltopt-native.exe"
           $zip = "release-assets/VoltOpt-$tag-Universal.zip"
           Copy-Item $exe "release-assets/voltopt.exe"
-          Compress-Archive -Path $exe -DestinationPath $zip -Force
+          Compress-Archive -Path "release-assets/voltopt.exe" -DestinationPath $zip -Force
           $h1 = (Get-FileHash "release-assets/voltopt.exe" -Algorithm SHA256).Hash.ToLower()
           $h2 = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
           @(

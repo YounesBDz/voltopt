@@ -32,7 +32,65 @@ const PROTECTED_PROCS: &[&str] = &[
     "dwm.exe",
     "explorer.exe",
     "voltopt.exe",
+    "voltopt-native.exe",
 ];
+
+pub const VALID_CLEAN_CATEGORIES: &[&str] = &[
+    "user-temp",
+    "win-temp",
+    "recycle-bin",
+    "chrome",
+    "edge",
+    "brave",
+    "dumps",
+];
+
+pub fn validate_clean_categories(selected: &[String]) -> Result<Vec<String>, String> {
+    if selected.is_empty() {
+        return Err("Select at least one junk category to clean.".into());
+    }
+    let mut valid = Vec::new();
+    for cat in selected {
+        let trimmed = cat.trim();
+        if !VALID_CLEAN_CATEGORIES.contains(&trimmed) {
+            return Err(format!("Invalid cleaner category: '{trimmed}'"));
+        }
+        if !valid.iter().any(|v| v == trimmed) {
+            valid.push(trimmed.to_string());
+        }
+    }
+    Ok(valid)
+}
+
+pub fn validate_storage_path(target: &str) -> Result<PathBuf, String> {
+    let trimmed = target.trim();
+    if trimmed.is_empty() {
+        return Err("Please enter a valid folder path to analyze.".into());
+    }
+    if trimmed.contains('\0') {
+        return Err("Invalid path: contains null byte.".into());
+    }
+    let path = PathBuf::from(trimmed);
+    let meta = fs::symlink_metadata(&path).map_err(|_| format!("Folder not found: {trimmed}"))?;
+    if !meta.is_dir() {
+        return Err(format!("Not a directory: {trimmed}"));
+    }
+    Ok(path)
+}
+
+pub fn sanitize_restore_description(desc: &str) -> String {
+    let cleaned: String = desc
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || matches!(c, ' ' | '-' | '_' | '.' | '(' | ')'))
+        .collect();
+    let collapsed: String = cleaned.split_whitespace().collect::<Vec<_>>().join(" ");
+    let truncated: String = collapsed.chars().take(96).collect();
+    if truncated.is_empty() {
+        "VoltOpt Restore Point".into()
+    } else {
+        truncated
+    }
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MemoryOverview {
@@ -120,14 +178,16 @@ pub struct DriverItem {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SecurityOverview {
-    pub defender_enabled: bool,
-    pub realtime_protection: bool,
+    /// `Some(true)` = Enabled, `Some(false)` = Disabled, `None` = Unknown / could not query.
+    pub defender_enabled: Option<bool>,
+    pub realtime_protection: Option<bool>,
     pub signature_age_days: i64,
-    pub firewall_domain: bool,
-    pub firewall_private: bool,
-    pub firewall_public: bool,
-    pub secure_boot: bool,
+    pub firewall_domain: Option<bool>,
+    pub firewall_private: Option<bool>,
+    pub firewall_public: Option<bool>,
+    pub secure_boot: Option<bool>,
     pub windows_update_service: String,
+    pub probe_error: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -352,11 +412,22 @@ pub fn scan_junk_files() -> CleanScanReport {
 }
 
 pub fn clean_junk_categories(selected: Vec<String>) -> CleanResult {
+    let validated = match validate_clean_categories(&selected) {
+        Ok(v) => v,
+        Err(msg) => {
+            return CleanResult {
+                deleted_files: 0,
+                deleted_fmt: "0 B".into(),
+                skipped_files: 0,
+                message: msg,
+            };
+        }
+    };
     let mut deleted_files = 0usize;
     let mut deleted_bytes = 0u64;
     let mut skipped_files = 0usize;
     for (id, _, root) in junk_roots() {
-        if !selected.iter().any(|s| s == id) {
+        if !validated.iter().any(|s| s == id) {
             continue;
         }
         let mut found = Vec::new();
@@ -384,11 +455,7 @@ pub fn clean_junk_categories(selected: Vec<String>) -> CleanResult {
 }
 
 pub fn analyze_folder(target: &str) -> Result<DiskReport, String> {
-    let path = PathBuf::from(target.trim());
-    let meta = fs::symlink_metadata(&path).map_err(|_| format!("Folder not found: {target}"))?;
-    if !meta.is_dir() {
-        return Err(format!("Not a directory: {target}"));
-    }
+    let path = validate_storage_path(target)?;
     let rd = fs::read_dir(&path).map_err(|e| format!("Cannot read directory: {e}"))?;
     let mut raw = Vec::new();
     let mut total_files = 0usize;
@@ -534,38 +601,63 @@ $list | ConvertTo-Json -Compress
     Vec::new()
 }
 
+pub fn parse_security_json(raw: &str) -> Result<SecurityOverview, String> {
+    let v: serde_json::Value =
+        serde_json::from_str(raw).map_err(|e| format!("Invalid security probe JSON: {e}"))?;
+    let wu = v["wu"]
+        .as_str()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or("Unknown")
+        .to_string();
+    Ok(SecurityOverview {
+        defender_enabled: v["av"].as_bool(),
+        realtime_protection: v["rtp"].as_bool(),
+        signature_age_days: v["sigAge"].as_i64().unwrap_or(-1),
+        firewall_domain: v["fwDom"].as_bool(),
+        firewall_private: v["fwPri"].as_bool(),
+        firewall_public: v["fwPub"].as_bool(),
+        secure_boot: v["sb"].as_bool(),
+        windows_update_service: wu,
+        probe_error: None,
+    })
+}
+
 pub fn get_security_overview() -> SecurityOverview {
     let ps = r#"
 $ErrorActionPreference='SilentlyContinue'
-$mp = Get-MpComputerStatus
-$fw = Get-NetFirewallProfile
-$sb = try { Confirm-SecureBootUEFI } catch { $false }
-$wu = (Get-Service wuauserv).Status
+$mp = try { Get-MpComputerStatus } catch { $null }
+$fw = try { Get-NetFirewallProfile } catch { $null }
+$fwDom = if ($fw) { ($fw | Where-Object Name -eq 'Domain' | Select-Object -First 1).Enabled } else { $null }
+$fwPri = if ($fw) { ($fw | Where-Object Name -eq 'Private' | Select-Object -First 1).Enabled } else { $null }
+$fwPub = if ($fw) { ($fw | Where-Object Name -eq 'Public' | Select-Object -First 1).Enabled } else { $null }
+$sb = try { [bool](Confirm-SecureBootUEFI) } catch { $null }
+$wuObj = try { Get-Service wuauserv } catch { $null }
+$wu = if ($wuObj) { "$($wuObj.Status)" } else { "Unknown" }
 [PSCustomObject]@{
-  av = [bool]$mp.AntivirusEnabled
-  rtp = [bool]$mp.RealTimeProtectionEnabled
-  sigAge = if ($null -ne $mp.AntivirusSignatureAge) { [int]$mp.AntivirusSignatureAge } else { -1 }
-  fwDom = [bool](($fw | Where-Object Name -eq 'Domain').Enabled)
-  fwPri = [bool](($fw | Where-Object Name -eq 'Private').Enabled)
-  fwPub = [bool](($fw | Where-Object Name -eq 'Public').Enabled)
-  sb = [bool]$sb
-  wu = "$wu"
+  av = if ($null -ne $mp -and $null -ne $mp.AntivirusEnabled) { [bool]$mp.AntivirusEnabled } else { $null }
+  rtp = if ($null -ne $mp -and $null -ne $mp.RealTimeProtectionEnabled) { [bool]$mp.RealTimeProtectionEnabled } else { $null }
+  sigAge = if ($null -ne $mp -and $null -ne $mp.AntivirusSignatureAge) { [int]$mp.AntivirusSignatureAge } else { -1 }
+  fwDom = if ($null -ne $fwDom) { [bool]$fwDom } else { $null }
+  fwPri = if ($null -ne $fwPri) { [bool]$fwPri } else { $null }
+  fwPub = if ($null -ne $fwPub) { [bool]$fwPub } else { $null }
+  sb = $sb
+  wu = $wu
 } | ConvertTo-Json -Compress
 "#;
-    let v: serde_json::Value = run_powershell(ps)
-        .ok()
-        .and_then(|s| serde_json::from_str(&s).ok())
-        .unwrap_or_else(|| serde_json::json!({}));
-
-    SecurityOverview {
-        defender_enabled: v["av"].as_bool().unwrap_or(false),
-        realtime_protection: v["rtp"].as_bool().unwrap_or(false),
-        signature_age_days: v["sigAge"].as_i64().unwrap_or(-1),
-        firewall_domain: v["fwDom"].as_bool().unwrap_or(false),
-        firewall_private: v["fwPri"].as_bool().unwrap_or(false),
-        firewall_public: v["fwPub"].as_bool().unwrap_or(false),
-        secure_boot: v["sb"].as_bool().unwrap_or(false),
-        windows_update_service: v["wu"].as_str().unwrap_or("Unknown").to_string(),
+    match run_powershell(ps).and_then(|s| parse_security_json(&s)) {
+        Ok(ov) => ov,
+        Err(e) => SecurityOverview {
+            defender_enabled: None,
+            realtime_protection: None,
+            signature_age_days: -1,
+            firewall_domain: None,
+            firewall_private: None,
+            firewall_public: None,
+            secure_boot: None,
+            windows_update_service: "Unknown".into(),
+            probe_error: Some(e),
+        },
     }
 }
 
@@ -575,7 +667,7 @@ pub fn run_defender_cmd(action: &str) -> Result<String, String> {
             run_powershell("Start-MpScan -ScanType QuickScan")?;
             Ok("Microsoft Defender Quick Scan finished.".into())
         }
-        "update_defs" => {
+        "update_defs" | "update" => {
             run_powershell("Update-MpSignature")?;
             Ok("Microsoft Defender definitions updated.".into())
         }
@@ -612,12 +704,7 @@ pub fn create_win_restore_point(desc: &str, is_admin: bool) -> Result<String, St
             "Administrator privileges are required to create a System Restore Point.".into(),
         );
     }
-    let clean = desc.replace('\'', "");
-    let label = if clean.trim().is_empty() {
-        "VoltOpt Restore Point"
-    } else {
-        clean.trim()
-    };
+    let label = sanitize_restore_description(desc);
     run_powershell(&format!(
         "Checkpoint-Computer -Description '{label}' -RestorePointType 'MODIFY_SETTINGS'"
     ))?;
@@ -629,6 +716,8 @@ pub fn launch_win_tool(tool: &str) -> Result<String, String> {
         "taskmgr" => ("taskmgr.exe", "Task Manager"),
         "resmon" => ("resmon.exe", "Resource Monitor"),
         "cleanmgr" => ("cleanmgr.exe", "Disk Cleanup"),
+        "dxdiag" => ("dxdiag.exe", "DirectX Diagnostic Tool"),
+        "msconfig" => ("msconfig.exe", "System Configuration"),
         "services" => ("services.msc", "Windows Services"),
         "eventvwr" => ("eventvwr.msc", "Event Viewer"),
         "devmgmt" => ("devmgmt.msc", "Device Manager"),
@@ -655,4 +744,99 @@ pub fn launch_win_tool(tool: &str) -> Result<String, String> {
     };
     run_hidden("cmd.exe", &["/C", "start", "", target])?;
     Ok(format!("Opened {label}."))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn security_json_distinguishes_enabled_disabled_and_unknown() {
+        let json = r#"{"av":true,"rtp":false,"sigAge":1,"fwDom":null,"fwPri":true,"fwPub":false,"sb":null,"wu":"Running"}"#;
+        let ov = parse_security_json(json).unwrap();
+        assert_eq!(ov.defender_enabled, Some(true));
+        assert_eq!(ov.realtime_protection, Some(false));
+        assert_eq!(ov.firewall_domain, None);
+        assert_eq!(ov.firewall_private, Some(true));
+        assert_eq!(ov.firewall_public, Some(false));
+        assert_eq!(ov.secure_boot, None);
+        assert_eq!(ov.windows_update_service, "Running");
+        assert!(ov.probe_error.is_none());
+
+        assert!(parse_security_json("not-json").is_err());
+    }
+
+    #[test]
+    fn cleaner_category_validation_rejects_empty_and_unknown_inputs() {
+        assert!(validate_clean_categories(&[]).is_err());
+        assert!(validate_clean_categories(&["../windows".into()]).is_err());
+        assert!(validate_clean_categories(&["user-temp".into(), "bogus".into()]).is_err());
+
+        let ok = validate_clean_categories(&[
+            "user-temp".into(),
+            "chrome".into(),
+            "user-temp".into(),
+        ])
+        .unwrap();
+        assert_eq!(ok, vec!["user-temp".to_string(), "chrome".to_string()]);
+    }
+
+    #[test]
+    fn storage_path_validation_and_folder_analysis_work_safely() {
+        assert!(validate_storage_path("").is_err());
+        assert!(validate_storage_path("   ").is_err());
+        assert!(validate_storage_path("C:\\bad\0path").is_err());
+        assert!(validate_storage_path(r"C:\VoltOpt_Definitely_Missing_Dir_987654").is_err());
+
+        let dir = std::env::temp_dir().join(format!("voltopt_storage_test_{}", std::process::id()));
+        let sub = dir.join("nested");
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&sub).unwrap();
+        let file_a = dir.join("a.bin");
+        let file_b = sub.join("b.bin");
+        fs::write(&file_a, vec![0u8; 2048]).unwrap();
+        fs::write(&file_b, vec![0u8; 4096]).unwrap();
+
+        // A file path (non-directory) must be rejected
+        assert!(validate_storage_path(&file_a.to_string_lossy()).is_err());
+
+        // Real directory succeeds and reports accurate entries
+        let rep = analyze_folder(&dir.to_string_lossy()).unwrap();
+        assert_eq!(rep.total_files, 2);
+        assert_eq!(rep.entries.len(), 2);
+        assert_eq!(rep.entries[0].name, "nested");
+        assert_eq!(rep.entries[0].bytes, 4096);
+        assert_eq!(rep.entries[1].name, "a.bin");
+        assert_eq!(rep.entries[1].bytes, 2048);
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn restore_description_strips_powershell_metacharacters() {
+        assert_eq!(
+            sanitize_restore_description("Before Tweaks'; Remove-Item C:\\ -Force # $env:USER"),
+            "Before Tweaks Remove-Item C -Force envUSER"
+        );
+        assert_eq!(sanitize_restore_description("'''$$$;;;"), "VoltOpt Restore Point");
+    }
+
+    #[test]
+    fn protected_processes_and_command_input_guards() {
+        assert!(is_protected_proc("lsass.exe"));
+        assert!(is_protected_proc("VOLTOPT.EXE"));
+        assert!(is_protected_proc("voltopt-native.exe"));
+        assert!(!is_protected_proc("notepad.exe"));
+
+        // Refuse to terminate self or nonexistent PID
+        let mut sys = System::new().unwrap();
+        assert!(close_user_process(&mut sys, std::process::id()).is_err());
+        assert!(close_user_process(&mut sys, 999_999_999).is_err());
+
+        // Unknown command inputs must return Err
+        assert!(run_defender_cmd("invalid_action").is_err());
+        assert!(launch_win_tool("unknown_tool_xyz").is_err());
+        assert!(toggle_startup_item("bad_scope", false).is_err());
+        assert!(create_win_restore_point("Test", false).is_err());
+    }
 }

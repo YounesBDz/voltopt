@@ -6,23 +6,23 @@
 
 <h1>VoltOpt</h1>
 
-<p><strong>Offline Windows 10/11 gaming and system optimizer built in Rust + Tauri v2.</strong><br />
-Snapshots your machine before changing anything, checks for external drift before Undo, and runs with zero telemetry.</p>
+<p><strong>100% Pure Rust Native Windows 10/11 gaming and system optimizer (`egui` / `eframe`, zero WebView2).</strong><br />
+Verifies an atomic backup before changing anything, checks for external drift before Undo, and runs completely offline with zero telemetry.</p>
 
 <p>
   <a href="https://github.com/YounesBDz/voltopt/releases/latest">
     <img src="assets/get-it-on-github.svg" height="48" alt="Get it on GitHub" />
   </a>
   &nbsp;&nbsp;
-  <a href="https://github.com/YounesBDz/voltopt/releases/download/v3.1.2/voltopt.exe">
+  <a href="https://github.com/YounesBDz/voltopt/releases/latest/download/voltopt.exe">
     <img src="assets/download-zip.svg" height="48" alt="Download Portable VoltOpt" />
   </a>
 </p>
 
 <p>
-  <a href="https://github.com/YounesBDz/voltopt/releases/tag/v3.1.2"><img src="https://img.shields.io/badge/release-v3.1.2-F59E0B?style=flat&labelColor=1E2235" alt="v3.1.2" /></a>
+  <a href="https://github.com/YounesBDz/voltopt/releases/tag/v4.0.0"><img src="https://img.shields.io/badge/release-v4.0.0-F59E0B?style=flat&labelColor=1E2235" alt="v4.0.0" /></a>
   <a href="https://github.com/YounesBDz/voltopt/releases"><img src="https://img.shields.io/github/downloads/YounesBDz/voltopt/total?style=flat&label=downloads&color=8B5CF6&labelColor=1E2235" alt="Total Downloads" /></a>
-  <img src="https://img.shields.io/badge/Rust-Tauri%20v2-dea584?style=flat&logo=rust&logoColor=white&labelColor=1E2235" alt="Rust + Tauri v2" />
+  <img src="https://img.shields.io/badge/UI-Pure%20Rust%20Native-dea584?style=flat&logo=rust&logoColor=white&labelColor=1E2235" alt="Pure Rust Native UI" />
   <img src="https://img.shields.io/badge/Windows-10%20%2F%2011-0078D6?style=flat&logo=windows11&logoColor=white&labelColor=1E2235" alt="Windows 10/11" />
   <img src="https://img.shields.io/badge/Offline-100%25-10B981?style=flat&labelColor=1E2235" alt="100% Offline" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-3B82F6?style=flat&labelColor=1E2235" alt="MIT License" /></a>
@@ -30,9 +30,9 @@ Snapshots your machine before changing anything, checks for external drift befor
 </p>
 
 <p>
-  <a href="https://github.com/YounesBDz/voltopt/releases/download/v3.1.2/voltopt.exe"><strong>Direct Download: voltopt.exe</strong></a> ·
-  <a href="https://github.com/YounesBDz/voltopt/releases/download/v3.1.2/VoltOpt-v3.1.2-Universal.zip"><strong>Portable ZIP (v3.1.2)</strong></a> ·
-  <a href="https://github.com/YounesBDz/voltopt/releases/download/v3.1.2/SHA256SUMS.txt"><strong>SHA256SUMS.txt</strong></a>
+  <a href="https://github.com/YounesBDz/voltopt/releases/latest/download/voltopt.exe"><strong>Direct Download: voltopt.exe</strong></a> ·
+  <a href="https://github.com/YounesBDz/voltopt/releases/tag/v4.0.0"><strong>v4.0.0 Release Notes & ZIP</strong></a> ·
+  <a href="https://github.com/YounesBDz/voltopt/releases/latest/download/SHA256SUMS.txt"><strong>SHA256SUMS.txt</strong></a>
 </p>
 
 </div>
@@ -40,7 +40,7 @@ Snapshots your machine before changing anything, checks for external drift befor
 ---
 
 <div align="center">
-  <img src="assets/app-preview-v3.jpg" width="100%" alt="VoltOpt v3.1.1 Dashboard Preview" />
+  <img src="assets/app-preview-v3.jpg" width="100%" alt="VoltOpt Dashboard Preview" />
 </div>
 
 ---
@@ -49,35 +49,35 @@ Snapshots your machine before changing anything, checks for external drift befor
 
 Most Windows "gaming optimizers" fall into two camps: one-way PowerShell scripts that silently break laptop Turbo Boost (for example by disabling CPU C-states), or ad-heavy utilities running background services you never asked for.
 
-VoltOpt is a single portable `.exe` with no installer and no background daemon. It reads your actual hardware (Intel, AMD, NVIDIA), shows you every change before applying it, backs up your exact configuration first, and lets you roll back cleanly without clobbering settings changed later by Windows Update or a driver install.
+VoltOpt is a single portable native Rust `.exe` with no installer, no WebView2 runtime, and no hidden telemetry daemon. It reads your actual hardware (Intel, AMD, NVIDIA), verifies an atomic backup snapshot before changing a single setting, reports every command exit status honestly, and lets you roll back cleanly without clobbering changes made later by Windows Update or a GPU driver install.
 
 ---
 
-## Safety first: Backup, Preview, and Diff-Before-Undo
+## Safety first: Atomic Backup, Verified Rollback & Diff-Before-Undo
 
-Before VoltOpt touches a single registry key or power setting, it writes two local files under `%LOCALAPPDATA%\VoltOpt\`:
+Before VoltOpt touches any registry key, power plan value, or service, it atomically writes and verifies two local files under `%LOCALAPPDATA%\VoltOpt\`:
 
-1. **`backup.json`** captures your machine's original AC power plan indices, GPU/DirectX preferences, Game DVR flags, pagefile config, MMAgent state, per-adapter DNS/RSC/Nagle values, touched service startup types, and hypervisor state.
-2. **`touched.json`** records the exact values VoltOpt wrote.
-
-When you click **Optimize for Gaming**, VoltOpt opens a preview of every pending change and explicitly flags trade-offs (like disabling VBS/Hypervisor, which is off by default because it disables Memory Integrity and pauses WSL2/Hyper-V).
+1. **`backup.json`** captures your machine's original AC power plan indices, GPU/DirectX preferences, Game DVR flags, pagefile config, MMAgent state, per-adapter DNS/RSC/Nagle values, touched service startup types, and hypervisor state. If backup creation or JSON read-back verification fails, **VoltOpt aborts immediately with zero system changes**.
+2. **`touched.json`** records only the settings VoltOpt actually succeeded in modifying.
 
 When you click **Review & Undo**, VoltOpt compares your live Windows state against `backup.json` and `touched.json`:
 
 - **VoltOpt** (checked by default): still holds the value VoltOpt applied; safe to revert.
 - **External Change** (unchecked by default): changed after your backup by Windows Update, a GPU driver, or an OEM utility. Shows `Now: X -> Backup: Y` so you decide whether to overwrite it.
 - **Unchanged**: already matches your original snapshot.
+- **Checked Rollback:** Every registry, `powercfg`, PowerShell, `netsh`, and `bcdedit` restore call is checked individually — failed operations are never counted as restored and remain flagged for review.
 
 ---
 
-## What's inside (`v3.1.2`)
+## What's inside (`v4.0.0`)
 
-- **Dashboard & Live Monitor:** Live CPU, GPU, RAM, Disk, Network RX/TX, and sensor temperatures with 60-second interactive hover charts, proportional readiness ring with direct links to inactive tweaks, Dark and Light themes, and timestamped activity logs.
-- **Gaming Center:** Detects installed Steam and Epic Games libraries, stores per-game profiles (`Balanced`, `Competitive`, `Quality`), and runs a temporary Gaming Mode that restores session changes when you turn it off.
-- **Safe RAM Booster & Process Manager:** Displays Total, Used, Available, and Cached memory with before/after snapshots and lets you close heavy user apps. Never disables memory compression or touches protected Windows processes.
-- **Real Benchmarks:** Runs local CPU compute, 256 MiB memory copy bandwidth, and 32 MiB sequential disk write/read measurements with baseline comparison and history.
-- **Hardware & System Centers:** Dedicated views for CPU, GPU (with a hardware-matched VRAM/display guide), Thermals (including optional thin-laptop Cool Mode), Network (ping/jitter test + DNS flush), Storage (click-to-drill-down folder analyzer), reversible Startup Manager, dry-run PC Cleaner, Signed Driver Inventory, and Windows Tools.
-- **Security & Restore Center:** Reads real Microsoft Defender, Firewall, Secure Boot, and Windows Update status (never disables Defender), alongside Per-Laptop Backup, Diff-Before-Undo, Windows System Restore Points, and a read-only Deep Offline Audit exported to `.txt`.
+- **Pure Rust Native Desktop UI (`native-ui`):** Built directly in Rust with `egui`/`eframe`, 28 local GPU-painted vector icons, Dark Graphite & Crisp Light themes, overlap-proof responsive layouts, AccessKit/Windows UI Automation accessibility roles, confirmation modals for destructive actions, and `0 Hz` repaint sleep when minimized to the System Tray.
+- **Dashboard & Live Monitor:** Live CPU, GPU, RAM, Disk, Network RX/TX, and sensor temperatures with 60-second dual-line charts, proportional readiness ring, timestamped activity reports, and quick Gaming Mode controls.
+- **Gaming Center:** Detects installed Steam and Epic Games libraries, stores validated per-game profiles (`Balanced`, `Competitive`, `Quality`), and runs a reversible Gaming Mode that restores temporary session changes on exit.
+- **Safe RAM Booster & Process Manager:** Displays Total, Used, Available, and Cached memory with before/after snapshots and confirmation-guarded process closing. Protects critical Windows processes and `voltopt-native.exe`, and never disables Windows memory compression.
+- **Real Benchmarks:** Runs local CPU compute, 256 MiB memory bandwidth, and 32 MiB sequential disk write/read measurements with Baseline vs. Latest delta comparison and persistent history.
+- **Hardware & System Centers:** Dedicated views for CPU & GPU, Network (ping/jitter test + DNS flush), Storage (validated folder drill-down analyzer), reversible Startup Apps manager, allow-listed PC Junk Cleaner, Signed Driver Inventory, and all 16 Windows Tools (`taskmgr`, `resmon`, `cleanmgr`, `dxdiag`, `msconfig`, `services`, `eventvwr`, `devmgmt`, etc.).
+- **Security & Restore Center:** Tri-state Windows Security overview (`ENABLED` / `DISABLED` / `UNKNOWN` — never reports an unavailable probe as Disabled), Defender Quick Scan & Signature Update, Atomic Backup/Export, Diff-Before-Undo, sanitized System Restore Points, and a read-only Deep Offline Audit exported to `.txt`.
 
 <details>
 <summary><strong>Inspect all 15 individual reversible ON/OFF tweaks</strong></summary>
@@ -109,18 +109,16 @@ When you click **Review & Undo**, VoltOpt compares your live Windows state again
 - **No fake FPS counters.** Reading live in-game FPS requires an external graphics hook (like PresentMon or RTSS); VoltOpt measures real CPU, memory, and disk benchmarks instead of guessing.
 - **No guaranteed FPS claims.** Results depend on your hardware, thermals, and whether a game is CPU- or GPU-bound.
 - **No antivirus tampering.** VoltOpt never disables Microsoft Defender or Windows Firewall.
-- **No background agent.** When you close the window, nothing stays running.
+- **No silent errors.** Non-zero process exit codes and failed registry writes are always surfaced — never hidden as success.
 
 ---
 
-## Download & verify (`v3.1.2`)
+## Download & verify (`v4.0.0`)
 
-Every release is compiled on GitHub Actions (`windows-latest`), checked with `cargo fmt --check`, `cargo clippy --workspace -- -D warnings`, and `cargo test --workspace`, and signed with `actions/attest-build-provenance`.
+Every release is compiled on GitHub Actions (`windows-latest`), verified with `cargo clippy --workspace --all-targets -- -D warnings` and `cargo test --workspace` (43 automated tests), and signed with `actions/attest-build-provenance`.
 
-| Asset | SHA-256 (`v3.1.2`) |
-|---|---|
-| [`VoltOpt-v3.1.2-Universal.zip`](https://github.com/YounesBDz/voltopt/releases/download/v3.1.2/VoltOpt-v3.1.2-Universal.zip) | `fe4f7f6663ad9299adc30faf276736e675fbfa60c00cf749e377335774ba7bbc` |
-| [`voltopt.exe`](https://github.com/YounesBDz/voltopt/releases/download/v3.1.2/voltopt.exe) | `b7a93ede12befd659b8c0a598cb0bad1c7c5f4fc1f147e605884bd66328bfc7d` |
+Check the latest release page for `voltopt.exe`, `VoltOpt-v4.0.0-Universal.zip`, and `SHA256SUMS.txt`:
+- [VoltOpt Releases](https://github.com/YounesBDz/voltopt/releases/latest)
 
 Verify locally with GitHub CLI and PowerShell:
 
@@ -140,12 +138,13 @@ Requires Windows 10/11 (`x86_64`), [Rust](https://rustup.rs/) (`stable-x86_64-pc
 ```powershell
 git clone https://github.com/YounesBDz/voltopt.git
 cd voltopt
-cargo clippy --workspace -- -D warnings
+cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
-cargo build --release -p voltopt
+cargo build --release -p voltopt-native
 ```
 
-Output binary: `target/release/voltopt.exe`.
+Output binary: `target/release/voltopt-native.exe` (Pure Rust Native UI).
+*(The legacy Tauri v2 WebView2 crate also remains available in `src-tauri/` via `cargo build --release -p voltopt`.)*
 
 ---
 
@@ -153,4 +152,4 @@ Output binary: `target/release/voltopt.exe`.
 
 - **Wiki:** [Home](docs/Home.md) · [All 15 Settings](docs/All-15-Settings-Explained.md) · [Backup & Undo](docs/Backup-and-Undo.md) · [GPU & VRAM Guide](docs/Gaming-Guide-by-GPU.md) · [FAQ](docs/FAQ-and-Troubleshooting.md)
 - **Project:** [CHANGELOG.md](CHANGELOG.md) · [SECURITY.md](SECURITY.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [MIT License](LICENSE)
-- **Companion project:** [VoltCare](https://github.com/YounesBDz/voltcare) — offline Windows 11 PC Manager alternative in Rust + Tauri v2.
+- **Companion projects:** [Pulse Capture](https://github.com/YounesBDz/pulse-capture) (Pure Rust zero-copy game recorder) · [VoltCare](https://github.com/YounesBDz/voltcare) (offline Windows 11 PC Manager).
