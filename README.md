@@ -10,23 +10,19 @@
 Built specifically for gaming laptops — preserves Turbo Boost C-states, lowers thin-laptop thermals with Cool Mode, protects dGPU VRAM, verifies atomic backups before any change, and runs completely offline with zero background drain.</p>
 
 <p>
-  <a href="https://github.com/YounesBDz/voltopt/releases/latest">
-    <img src="assets/get-it-on-github.svg" height="48" alt="Get it on GitHub" />
-  </a>
+  <a href="https://github.com/YounesBDz/voltopt/releases/latest"><img src="assets/get-it-on-github.svg" height="48" alt="Get it on GitHub" /></a>
   &nbsp;&nbsp;
-  <a href="https://github.com/YounesBDz/voltopt/releases/latest/download/voltopt.exe">
-    <img src="assets/download-zip.svg" height="48" alt="Download Portable VoltOpt" />
-  </a>
+  <a href="https://github.com/YounesBDz/voltopt/releases/latest/download/voltopt.exe"><img src="assets/download-zip.svg" height="48" alt="Download Portable VoltOpt" /></a>
 </p>
 
 <p>
-  <a href="https://github.com/YounesBDz/voltopt/releases/tag/v4.1.0"><img src="https://img.shields.io/badge/release-v4.1.0-FACC15?style=flat&labelColor=121424" alt="v4.1.0" /></a>
-  <a href="https://github.com/YounesBDz/voltopt/releases"><img src="https://img.shields.io/github/downloads/YounesBDz/voltopt/total?style=flat&label=downloads&color=7C5CFF&labelColor=121424" alt="Total Downloads" /></a>
-  <img src="https://img.shields.io/badge/UI-Pure%20Rust%20Native-38BDF8?style=flat&logo=rust&logoColor=white&labelColor=121424" alt="Pure Rust Native UI" />
-  <img src="https://img.shields.io/badge/Built%20For-Gaming%20Laptops-22C55E?style=flat&labelColor=121424" alt="Built for Gaming Laptops" />
-  <img src="https://img.shields.io/badge/Windows-10%20%2F%2011-0078D6?style=flat&logo=windows11&logoColor=white&labelColor=121424" alt="Windows 10/11" />
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-3B82F6?style=flat&labelColor=121424" alt="MIT License" /></a>
-  <a href="https://github.com/YounesBDz/voltopt/actions"><img src="https://img.shields.io/badge/build-GitHub%20Attested-10B981?style=flat&logo=githubactions&logoColor=white&labelColor=121424" alt="Verified Build" /></a>
+  <a href="https://github.com/YounesBDz/voltopt/releases/tag/v4.1.0"><img src="assets/badges/release.svg" alt="v4.1.0" /></a>
+  <a href="https://github.com/YounesBDz/voltopt/releases"><img src="https://img.shields.io/github/downloads/YounesBDz/voltopt/total?style=flat&label=downloads&color=7C5CFF&labelColor=121424" height="22" alt="Total Downloads" /></a>
+  <img src="assets/badges/ui.svg" alt="Pure Rust Native UI" />
+  <img src="assets/badges/laptop.svg" alt="Built for Gaming Laptops" />
+  <img src="assets/badges/windows.svg" alt="Windows 10/11" />
+  <a href="LICENSE"><img src="assets/badges/license.svg" alt="MIT License" /></a>
+  <a href="https://github.com/YounesBDz/voltopt/actions"><img src="assets/badges/verified.svg" alt="Verified Build" /></a>
 </p>
 
 <p>
