@@ -2,6 +2,13 @@
 
 All notable changes to **VoltOpt** are documented here.
 
+## [v4.1.0] — Frameless Glassmorphic Laptop Performance Suite UI
+
+- **Borderless Frameless Window & Custom Top Chrome:** Added native drag, double-click maximize, 8-edge resize handles, minimal right-side window controls (`—` / `□` / `✕`), and a floating top live CPU/RAM telemetry pill with quick `Light`/`Dark` and `Refresh` controls.
+- **Midnight Obsidian-Indigo Floating Shell:** Detached rounded floating sidebar (`18px` radius) featuring the official VoltOpt lightning logo + white/gold wordmark (`LAPTOP PERFORMANCE SUITE`), paired with a detached rounded main panel, bold view headings + subtitles, and zero header/row overlap across all 18 views.
+- **Modern Pill Controls, Segmented Tabs & Activity Terminal Dock:** Added a sky-blue segmented category tab bar on Laptop & PC Tweaks, full-pill gradient/outlined/coral-red buttons with pointer cursors and keyboard focus rings, structured data table headers on Junk Cleaner & Drivers, and a pinned bottom recessed monospace activity console (`[HH:MM:SS] [Module] ...`) paired with a coral-red **Review & Undo** pill.
+- **Updated Laptop-Focused Documentation & Live Screenshots:** Refreshed `README.md` with real `v4.1.0` Dashboard and Laptop Tweaks captures (`assets/app-preview-v4.png`, `assets/app-tweaks-v4.png`) highlighting AC-only power tuning, C-state Turbo Boost protection, Cool Mode, and dGPU VRAM savings.
+
 ## [v4.0.0] — Pure Rust Native UI (`egui` / `eframe`), Safety Audit & 43 Automated Tests
 
 - **100% Pure Rust Native UI (`native-ui`):** Built a zero-WebView2 native desktop interface using `egui`/`eframe` with 28 local GPU-painted vector icons, Dark Graphite & Crisp Light themes, overlap-proof responsive layouts, AccessKit/Windows UI Automation roles, confirmation modals for destructive actions, and `0 Hz` repaint sleep when hidden in the System Tray.

@@ -1,7 +1,7 @@
 [package]
 name = "voltopt-native"
-version = "4.0.0"
-description = "VoltOpt — Pure Rust Native Windows PC & Gaming Optimizer by YounesBDz"
+version = "4.1.0"
+description = "VoltOpt — Pure Rust Native Windows Gaming Laptop & PC Optimizer by YounesBDz"
 authors = ["YounesBDz <https://github.com/YounesBDz>"]
 repository = "https://github.com/YounesBDz/voltopt"
 license = "MIT"

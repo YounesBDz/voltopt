@@ -58,9 +58,10 @@ use system::{
     TelemetryCache, TweakStatusSnapshot,
 };
 use theme::{
-    apply_visuals, badge_pill, card_frame, gradient_button, load_logo_texture, load_window_icon,
-    paint_bar, paint_dual_chart, paint_score_ring, setup_fonts, sora_font, studio_button,
-    toggle_switch, with_alpha, Palette,
+    apply_visuals, badge_pill, card_frame, floating_shell_frame, gradient_button,
+    load_logo_texture, load_window_icon, paint_ambient_backdrop, paint_bar, paint_dual_chart,
+    paint_score_ring, paint_table_header, paint_terminal_box, segmented_tabs, setup_fonts,
+    sora_font, studio_button, toggle_switch, with_alpha, Palette,
 };
 use tray::{SystemTrayHandle, TrayAction};
 
@@ -200,6 +201,29 @@ impl NavView {
             Self::Settings => Icon::Settings,
         }
     }
+
+    fn subtitle(self) -> &'static str {
+        match self {
+            Self::Dashboard => "Monitor live system readiness, gaming mode, and safe one-click performance presets.",
+            Self::Monitor => "Real-time CPU, GPU, memory, thermal, and storage telemetry graphs with zero background bloat.",
+            Self::Audit => "Read-only deep hardware, SMART, network, and Windows Event Log diagnostics exportable to text.",
+            Self::Gaming => "Detect installed Steam & Epic libraries and activate reversible per-game performance sessions.",
+            Self::Benchmarks => "Run genuine CPU compute, memory bandwidth, and disk I/O benchmarks with Before vs. After tracking.",
+            Self::Tweaks => "Safely toggle 15 reversible Windows power, GPU, memory, network, and debloat optimizations.",
+            Self::RamBooster => "Inspect live memory pressure, record Before/After snapshots, and close heavy user apps safely.",
+            Self::Startup => "Review and reversibly disable HKCU, HKLM, and Startup folder entries for faster boot times.",
+            Self::Cleaner => "Dry-run scan and remove temporary files, browser caches, and crash dumps with confirmation.",
+            Self::Processes => "Search active processes, highlight heavy resource users, and terminate non-system apps safely.",
+            Self::Hardware => "Full CPU, RAM, GPU, display, and dynamic VRAM-tailored gaming recommendations.",
+            Self::Network => "Measure real ping, jitter, and packet loss to major resolvers and flush the DNS cache.",
+            Self::Storage => "Drill down into directories to find large files and folders consuming disk capacity.",
+            Self::Security => "Verify Microsoft Defender, Firewall, Secure Boot, and Windows Update status honestly.",
+            Self::Drivers => "Inspect signed Windows hardware drivers, manufacturers, and installed versions.",
+            Self::Restore => "Verify atomic configuration backups, inspect external drift before undo, and manage Restore Points.",
+            Self::Tools => "Launch built-in Windows diagnostic, performance, and system administration utilities.",
+            Self::Settings => "Customize theme appearance, Auto Gaming Mode behavior, and default optimization packages.",
+        }
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -266,6 +290,7 @@ struct VoltOptApp {
     busy: Option<String>,
     toast: Option<Toast>,
     confirm_action: Option<ConfirmAction>,
+    activity_log: Vec<(String, String, String, Color32)>,
 
     // Live state
     profile: Option<LaptopProfile>,
@@ -358,6 +383,12 @@ impl VoltOptApp {
             busy: Some("Detecting hardware & system tweaks...".into()),
             toast: None,
             confirm_action: None,
+            activity_log: vec![(
+                Local::now().format("%H:%M:%S").to_string(),
+                "VoltOpt".into(),
+                "Engine initialized — scanning hardware profile & baseline tweaks...".into(),
+                theme::DARK.accent,
+            )],
             profile: None,
             telemetry: None,
             extended: None,
@@ -529,11 +560,22 @@ impl VoltOptApp {
         }
     }
 
+    fn push_log(&mut self, tag: impl Into<String>, msg: impl Into<String>, color: Color32) {
+        let ts = Local::now().format("%H:%M:%S").to_string();
+        self.activity_log.push((ts, tag.into(), msg.into(), color));
+        if self.activity_log.len() > 60 {
+            let excess = self.activity_log.len() - 60;
+            self.activity_log.drain(0..excess);
+        }
+    }
+
     fn spawn_job<F>(&mut self, busy_label: impl Into<String>, f: F)
     where
         F: FnOnce(Sender<WorkerMsg>) + Send + 'static,
     {
-        self.busy = Some(busy_label.into());
+        let label = busy_label.into();
+        self.push_log(self.nav.title(), &label, theme::DARK.muted);
+        self.busy = Some(label);
         let tx = self.tx.clone();
         let ctx = self.egui_ctx.clone();
         std::thread::spawn(move || {
@@ -543,10 +585,18 @@ impl VoltOptApp {
     }
 
     fn push_toast(&mut self, title: impl Into<String>, detail: impl Into<String>, color: Color32) {
+        let t = title.into();
+        let d = detail.into();
+        let log_line = if d.is_empty() {
+            t.clone()
+        } else {
+            format!("{t}: {d}")
+        };
+        self.push_log(self.nav.title(), log_line, color);
         let now = Instant::now();
         self.toast = Some(Toast {
-            title: title.into(),
-            detail: detail.into(),
+            title: t,
+            detail: d,
             color,
             created: now,
             expires: now + Duration::from_secs(4),
@@ -964,336 +1014,555 @@ impl eframe::App for VoltOptApp {
 
         let is_idle = self.busy.is_none();
 
-        // Left Sidebar with GPU Vector Icons
-        egui::Panel::left("volt_sidebar")
-            .exact_size(242.0)
+        // Full-window midnight obsidian backdrop with subtle ambient violet/sky glow
+        let screen_rect = ctx.content_rect();
+        paint_ambient_backdrop(
+            &ctx.layer_painter(egui::LayerId::background()),
+            screen_rect,
+            p,
+        );
+
+        // Edge resize zones for frameless window
+        if let Some(pos) = ctx.input(|i| i.pointer.hover_pos()) {
+            let m = 6.0;
+            let left = pos.x <= screen_rect.left() + m;
+            let right = pos.x >= screen_rect.right() - m;
+            let top = pos.y <= screen_rect.top() + m;
+            let bottom = pos.y >= screen_rect.bottom() - m;
+            let dir = match (left, right, top, bottom) {
+                (true, _, true, _) => Some(egui::ResizeDirection::NorthWest),
+                (_, true, true, _) => Some(egui::ResizeDirection::NorthEast),
+                (true, _, _, true) => Some(egui::ResizeDirection::SouthWest),
+                (_, true, _, true) => Some(egui::ResizeDirection::SouthEast),
+                (true, _, _, _) => Some(egui::ResizeDirection::West),
+                (_, true, _, _) => Some(egui::ResizeDirection::East),
+                (_, _, true, _) => Some(egui::ResizeDirection::North),
+                (_, _, _, true) => Some(egui::ResizeDirection::South),
+                _ => None,
+            };
+            if let Some(d) = dir {
+                ctx.set_cursor_icon(match d {
+                    egui::ResizeDirection::North | egui::ResizeDirection::South => {
+                        egui::CursorIcon::ResizeVertical
+                    }
+                    egui::ResizeDirection::East | egui::ResizeDirection::West => {
+                        egui::CursorIcon::ResizeHorizontal
+                    }
+                    egui::ResizeDirection::NorthWest | egui::ResizeDirection::SouthEast => {
+                        egui::CursorIcon::ResizeNwSe
+                    }
+                    egui::ResizeDirection::NorthEast | egui::ResizeDirection::SouthWest => {
+                        egui::CursorIcon::ResizeNeSw
+                    }
+                });
+                if ctx.input(|i| i.pointer.primary_pressed()) {
+                    ctx.send_viewport_cmd(ViewportCommand::BeginResize(d));
+                }
+            }
+        }
+
+        // Custom Frameless Top Window Chrome with Centered Floating Live Telemetry Pill
+        egui::Panel::top("volt_chrome")
+            .exact_size(48.0)
             .frame(
                 Frame::new()
-                    .fill(p.surface)
-                    .stroke(Stroke::new(1.0, p.border))
-                    .inner_margin(Margin::same(14)),
+                    .fill(Color32::TRANSPARENT)
+                    .inner_margin(Margin {
+                        left: 16,
+                        right: 16,
+                        top: 8,
+                        bottom: 2,
+                    }),
             )
             .show(ui, |ui| {
-                ui.horizontal(|ui| {
-                    if let Some(ref tex) = self.logo_tex {
-                        ui.add(egui::Image::new(tex).fit_to_exact_size(Vec2::splat(36.0)));
-                    }
-                    ui.add_space(6.0);
-                    ui.vertical(|ui| {
-                        ui.horizontal(|ui| {
-                            ui.spacing_mut().item_spacing.x = 2.0;
-                            ui.label(RichText::new("Volt").font(sora_font(17.5)).color(p.text));
-                            ui.label(RichText::new("Opt").font(sora_font(17.5)).color(p.accent));
-                        });
-                        ui.label(
-                            RichText::new("OFFLINE PC SUITE")
-                                .size(9.5)
-                                .strong()
-                                .color(p.muted),
-                        );
-                    });
-                });
+                let bar_rect = ui.max_rect();
+                let drag_resp = ui.interact(
+                    bar_rect,
+                    egui::Id::unique("volt_titlebar_drag"),
+                    egui::Sense::click_and_drag(),
+                );
+                if drag_resp.drag_started_by(egui::PointerButton::Primary) {
+                    ctx.send_viewport_cmd(ViewportCommand::StartDrag);
+                }
+                if drag_resp.double_clicked() {
+                    let maximized = ctx.input(|i| i.viewport().maximized.unwrap_or(false));
+                    ctx.send_viewport_cmd(ViewportCommand::Maximized(!maximized));
+                }
 
-                ui.add_space(14.0);
+                let cpu_pct = self.telemetry.as_ref().map(|t| t.cpu_usage_pct).unwrap_or(0.0);
+                let ram_used = self.telemetry.as_ref().map(|t| t.ram_used_gb).unwrap_or(0.0);
+                let ram_tot = self.telemetry.as_ref().map(|t| t.ram_total_gb).unwrap_or(0.0);
+                let pill_text = if let Some(ref b) = self.busy {
+                    b.clone()
+                } else {
+                    format!("CPU {cpu_pct:.0}%  •  RAM {ram_used:.1}/{ram_tot:.0} GB")
+                };
 
-                let footer_reserve = if self.is_admin { 84.0 } else { 118.0 };
-                egui::ScrollArea::vertical()
-                    .max_height((ui.available_height() - footer_reserve).max(160.0))
-                    .show(ui, |ui| {
-                        let groups: &[(&str, &[NavView])] = &[
-                            ("OVERVIEW", &[NavView::Dashboard, NavView::Monitor, NavView::Audit]),
-                            ("GAMING", &[NavView::Gaming, NavView::Benchmarks]),
-                            (
-                                "OPTIMIZATION",
-                                &[
-                                    NavView::Tweaks,
-                                    NavView::RamBooster,
-                                    NavView::Startup,
-                                    NavView::Cleaner,
-                                    NavView::Processes,
-                                ],
-                            ),
-                            ("HARDWARE", &[NavView::Hardware, NavView::Network, NavView::Storage]),
-                            (
-                                "SYSTEM & SECURITY",
-                                &[
-                                    NavView::Security,
-                                    NavView::Drivers,
-                                    NavView::Restore,
-                                    NavView::Tools,
-                                    NavView::Settings,
-                                ],
-                            ),
-                        ];
+                let hw_label = self
+                    .profile
+                    .as_ref()
+                    .map(|pr| format!("{} {}", pr.manufacturer, pr.model));
+                let is_busy = self.busy.is_some();
+                let logo_tex = self.logo_tex.clone();
 
-                        for (gtitle, items) in groups {
-                            ui.label(
-                                RichText::new(*gtitle)
-                                    .size(9.5)
-                                    .strong()
-                                    .color(p.muted),
-                            );
+                egui::Sides::new().show(
+                    ui,
+                    |ui| {
+                        // Left brand icon + subtle hardware tag
+                        ui.add_space(4.0);
+                        if let Some(ref tex) = logo_tex {
+                            ui.add(egui::Image::new(tex).fit_to_exact_size(Vec2::splat(20.0)));
                             ui.add_space(4.0);
-                            for &view in *items {
-                                let active = self.nav == view;
-                                let (row_rect, resp) = ui.allocate_exact_size(
-                                    Vec2::new(208.0, 32.0),
-                                    egui::Sense::click(),
-                                );
-                                resp.widget_info(|| {
-                                    egui::WidgetInfo::labeled(
-                                        egui::Role::Button,
-                                        true,
-                                        view.title(),
-                                    )
-                                });
-                                let hov = ui.ctx().animate_bool_with_time(
-                                    egui::Id::unique(("vnav_h", view.title())),
-                                    resp.hovered() || resp.has_focus(),
-                                    0.12,
-                                );
-                                let fill = if active {
-                                    p.raised
-                                } else if hov > 0.01 {
-                                    with_alpha(p.raised, (hov * 180.0) as u8)
-                                } else {
-                                    Color32::TRANSPARENT
-                                };
-                                ui.painter()
-                                    .rect_filled(row_rect, CornerRadius::same(9), fill);
-                                if active {
-                                    let bar = egui::Rect::from_min_size(
-                                        egui::Pos2::new(row_rect.left() + 2.0, row_rect.top() + 6.0),
-                                        Vec2::new(3.0, row_rect.height() - 12.0),
-                                    );
-                                    ui.painter().rect_filled(bar, CornerRadius::same(2), p.accent);
-                                    ui.painter().rect_stroke(
-                                        row_rect,
-                                        CornerRadius::same(9),
-                                        Stroke::new(1.0, p.border),
-                                        egui::StrokeKind::Inside,
-                                    );
-                                }
-                                let ico_col = if active { p.accent } else { p.muted };
-                                let ico_rect = egui::Rect::from_center_size(
-                                    egui::Pos2::new(row_rect.left() + 20.0, row_rect.center().y),
-                                    Vec2::splat(15.0),
-                                );
-                                icons::paint_icon_at(ui.painter(), ico_rect, view.icon(), ico_col);
-                                ui.painter().text(
-                                    egui::Pos2::new(row_rect.left() + 36.0, row_rect.center().y),
-                                    egui::Align2::LEFT_CENTER,
-                                    view.title(),
-                                    egui::FontId::proportional(13.0),
-                                    if active { p.text } else { p.muted },
-                                );
-                                if resp.clicked() {
-                                    self.on_nav_selected(view);
-                                }
-                                ui.add_space(2.0);
-                            }
-                            ui.add_space(8.0);
                         }
-                    });
+                        if let Some(ref lbl) = hw_label {
+                            ui.add(
+                                egui::Label::new(
+                                    RichText::new(lbl)
+                                        .size(11.0)
+                                        .color(with_alpha(p.muted, 180)),
+                                )
+                                .truncate(),
+                            );
+                        }
+                    },
+                    |ui| {
+                        ui.spacing_mut().item_spacing.x = 6.0;
 
-                ui.with_layout(egui::Layout::bottom_up(egui::Align::LEFT), |ui| {
-                    Frame::new()
-                        .fill(p.raised)
-                        .stroke(Stroke::new(1.0, p.border))
-                        .corner_radius(CornerRadius::same(11))
-                        .inner_margin(Margin::same(10))
-                        .show(ui, |ui| {
-                            ui.set_width(194.0);
-                            ui.label(
-                                RichText::new(if self.backup_info.exists {
-                                    "● Verified Backup Ready"
-                                } else {
-                                    "● Auto-Backup Before First Tweak"
-                                })
-                                .size(11.0)
-                                .color(if self.backup_info.exists {
-                                    p.success
-                                } else {
-                                    p.accent
-                                }),
+                        // Minimal frameless window buttons (Close / Maximize / Minimize — RTL order)
+                        let win_btn = |ui: &mut egui::Ui, glyph: &str, tip: &str, hover_col: Color32| {
+                            let (r, resp) = ui.allocate_exact_size(Vec2::new(30.0, 26.0), egui::Sense::click());
+                            resp.widget_info(|| {
+                                egui::WidgetInfo::labeled(egui::Role::Button, true, tip)
+                            });
+                            if resp.hovered() {
+                                ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+                                ui.painter().rect_filled(r, CornerRadius::same(8), with_alpha(hover_col, 48));
+                            }
+                            ui.painter().text(
+                                r.center(),
+                                egui::Align2::CENTER_CENTER,
+                                glyph,
+                                egui::FontId::proportional(13.0),
+                                if resp.hovered() { hover_col } else { p.muted },
                             );
-                            ui.label(
-                                RichText::new(if self.is_admin {
-                                    "● Administrator"
-                                } else {
-                                    "● Standard User"
-                                })
-                                .size(11.0)
-                                .color(if self.is_admin {
-                                    p.success
-                                } else {
-                                    p.warning
-                                }),
-                            );
-                            if !self.is_admin {
-                                ui.add_space(5.0);
+                            resp.on_hover_text(tip)
+                        };
+
+                        if win_btn(ui, "✕", "Close", p.danger).clicked() {
+                            ctx.send_viewport_cmd(ViewportCommand::Close);
+                        }
+                        if win_btn(ui, "□", "Maximize", p.text).clicked() {
+                            let maximized = ctx.input(|i| i.viewport().maximized.unwrap_or(false));
+                            ctx.send_viewport_cmd(ViewportCommand::Maximized(!maximized));
+                        }
+                        if win_btn(ui, "—", "Minimize", p.text).clicked() {
+                            ctx.send_viewport_cmd(ViewportCommand::Minimized(true));
+                        }
+
+                        ui.add_space(10.0);
+
+                        // Sleek floating top glass pill (theme + refresh + live telemetry)
+                        Frame::new()
+                            .fill(if p.is_dark {
+                                Color32::from_rgb(0x16, 0x1A, 0x2E)
+                            } else {
+                                p.surface
+                            })
+                            .stroke(Stroke::new(1.0, p.border))
+                            .corner_radius(CornerRadius::same(16))
+                            .inner_margin(Margin::symmetric(12, 4))
+                            .show(ui, |ui| {
+                                ui.spacing_mut().item_spacing.x = 8.0;
                                 if studio_button(
                                     ui,
-                                    "relaunch_admin",
-                                    Some(Icon::Shield),
-                                    "Relaunch as Admin",
-                                    p.warning,
+                                    "top_refresh",
+                                    Some(Icon::Refresh),
+                                    "Refresh",
+                                    p.accent,
                                     false,
-                                    186.0,
-                                    28.0,
-                                    true,
+                                    86.0,
+                                    24.0,
+                                    is_idle,
                                     p,
-                                    "Restart VoltOpt elevated so registry & power tweaks can be applied",
+                                    "Re-scan all 15 optimization checks & backup state",
                                 )
                                 .clicked()
                                 {
-                                    self.relaunch_as_admin(&ctx, p);
+                                    self.refresh_tweaks();
                                 }
-                            }
-                            ui.add_space(3.0);
-                            ui.label(RichText::new("VoltOpt v4.0.0").size(10.5).color(p.muted));
-                        });
-                });
-            });
-
-        // Top Bar (overlap-proof shrink_left + explicit max width reservation)
-        egui::Panel::top("volt_topbar")
-            .exact_size(66.0)
-            .frame(
-                Frame::new()
-                    .fill(p.surface)
-                    .stroke(Stroke::new(1.0, p.border))
-                    .inner_margin(Margin::symmetric(22, 10)),
-            )
-            .show(ui, |ui| {
-                let title = self.nav.title();
-                let subtitle = self
-                    .profile
-                    .as_ref()
-                    .map(|pr| {
-                        format!(
-                            "{} {} • {} • {}",
-                            pr.manufacturer, pr.model, pr.cpu_name, pr.primary_gpu_name
-                        )
-                    })
-                    .unwrap_or_else(|| "Detecting hardware...".into());
-                let clock_str = Local::now().format("%H:%M:%S").to_string();
-                let busy = self.busy.clone();
-                let total_w = ui.available_width();
-                let right_reserve = if busy.is_some() { 520.0 } else { 330.0 };
-                let left_max = (total_w - right_reserve).max(160.0);
-
-                egui::Sides::new().shrink_left().show(
-                    ui,
-                    |ui| {
-                        ui.set_max_width(left_max);
-                        ui.vertical(|ui| {
-                            ui.set_max_width(left_max);
-                            ui.add(
-                                egui::Label::new(
-                                    RichText::new(title).font(sora_font(17.5)).color(p.text),
+                                if studio_button(
+                                    ui,
+                                    "top_theme",
+                                    Some(if self.dark_mode { Icon::Sun } else { Icon::Moon }),
+                                    if self.dark_mode { "Light" } else { "Dark" },
+                                    p.warning,
+                                    false,
+                                    76.0,
+                                    24.0,
+                                    true,
+                                    p,
+                                    "Toggle Dark / Light theme",
                                 )
-                                .truncate(),
-                            );
-                            ui.add(
-                                egui::Label::new(
-                                    RichText::new(&subtitle).size(11.5).color(p.muted),
-                                )
-                                .truncate(),
-                            )
-                            .on_hover_text(&subtitle);
-                        });
-                    },
-                    |ui| {
-                        ui.spacing_mut().item_spacing.x = 8.0;
-                        if let Some(b) = busy {
-                            ui.spinner();
-                            ui.add_sized(
-                                [160.0, 20.0],
-                                egui::Label::new(RichText::new(&b).size(11.5).color(p.accent))
+                                .clicked()
+                                {
+                                    self.dark_mode = !self.dark_mode;
+                                    self.save_prefs(p);
+                                }
+                                ui.add(
+                                    egui::Label::new(
+                                        RichText::new(&pill_text)
+                                            .size(11.5)
+                                            .color(if is_busy { p.accent } else { p.text }),
+                                    )
                                     .truncate(),
-                            )
-                            .on_hover_text(&b);
-                        }
-                        Frame::new()
-                            .fill(p.raised)
-                            .stroke(Stroke::new(1.0, p.border))
-                            .corner_radius(CornerRadius::same(9))
-                            .inner_margin(Margin::symmetric(10, 6))
-                            .show(ui, |ui| {
-                                ui.horizontal(|ui| {
-                                    ui.label(
-                                        RichText::new("● LIVE")
-                                            .size(11.0)
-                                            .strong()
-                                            .color(p.success),
+                                );
+                                // Mini animated 3-bar pulse indicator
+                                let (eq_r, _) = ui.allocate_exact_size(Vec2::new(14.0, 14.0), egui::Sense::hover());
+                                let load = (cpu_pct / 100.0).clamp(0.18, 1.0);
+                                for (idx, mult) in [(0, 0.55f32), (1, 1.0), (2, 0.72)] {
+                                    let bh = (eq_r.height() * load * mult).max(3.5);
+                                    let bx = eq_r.left() + idx as f32 * 5.0;
+                                    let bar = egui::Rect::from_min_max(
+                                        egui::Pos2::new(bx, eq_r.bottom() - bh),
+                                        egui::Pos2::new(bx + 2.8, eq_r.bottom()),
                                     );
-                                    ui.label(RichText::new(clock_str).size(11.5).color(p.muted));
-                                });
+                                    ui.painter().rect_filled(bar, CornerRadius::same(1), p.sky);
+                                }
                             });
-                        if studio_button(
-                            ui,
-                            "top_theme",
-                            Some(if self.dark_mode { Icon::Sun } else { Icon::Moon }),
-                            if self.dark_mode { "Light" } else { "Dark" },
-                            p.warning,
-                            false,
-                            84.0,
-                            32.0,
-                            true,
-                            p,
-                            "Toggle Dark / Light theme",
-                        )
-                        .clicked()
-                        {
-                            self.dark_mode = !self.dark_mode;
-                            self.save_prefs(p);
-                        }
-                        if studio_button(
-                            ui,
-                            "top_refresh",
-                            Some(Icon::Refresh),
-                            "Refresh",
-                            p.accent,
-                            false,
-                            96.0,
-                            32.0,
-                            is_idle,
-                            p,
-                            "Re-scan all 15 optimization checks & backup state",
-                        )
-                        .clicked()
-                        {
-                            self.refresh_tweaks();
-                        }
                     },
                 );
             });
 
-        // Main Canvas
-        egui::CentralPanel::default()
-            .frame(Frame::new().fill(p.bg).inner_margin(Margin::same(22)))
+        // Detached Floating Rounded Glass Sidebar
+        egui::Panel::left("volt_sidebar")
+            .exact_size(254.0)
+            .frame(
+                Frame::new()
+                    .fill(Color32::TRANSPARENT)
+                    .inner_margin(Margin {
+                        left: 14,
+                        right: 6,
+                        top: 8,
+                        bottom: 14,
+                    }),
+            )
             .show(ui, |ui| {
-                egui::ScrollArea::vertical().show(ui, |ui| match self.nav {
-                    NavView::Dashboard => self.render_dashboard(ui, p),
-                    NavView::Monitor => self.render_monitor(ui, p),
-                    NavView::Audit => self.render_audit(ui, p),
-                    NavView::Gaming => self.render_gaming(ui, p),
-                    NavView::Benchmarks => self.render_benchmarks(ui, p),
-                    NavView::Tweaks => self.render_tweaks(ui, p),
-                    NavView::RamBooster => self.render_ram(ui, p),
-                    NavView::Startup => self.render_startup(ui, p),
-                    NavView::Cleaner => self.render_cleaner(ui, p),
-                    NavView::Processes => self.render_processes(ui, p),
-                    NavView::Hardware => self.render_hardware(ui, p),
-                    NavView::Network => self.render_network(ui, p),
-                    NavView::Storage => self.render_storage(ui, p),
-                    NavView::Security => self.render_security(ui, p),
-                    NavView::Drivers => self.render_drivers(ui, p),
-                    NavView::Restore => self.render_restore(ui, p),
-                    NavView::Tools => self.render_tools(ui, p),
-                    NavView::Settings => self.render_settings(ui, p),
+                floating_shell_frame(p).show(ui, |ui| {
+                    ui.set_height(ui.available_height());
+                    ui.set_width(ui.available_width());
+
+                    // Official VoltOpt Brand Logo + Volt (White) / Opt (#FACC15 Gold)
+                    ui.horizontal(|ui| {
+                        if let Some(ref tex) = self.logo_tex {
+                            ui.add(egui::Image::new(tex).fit_to_exact_size(Vec2::splat(38.0)));
+                            ui.add_space(6.0);
+                        }
+                        ui.vertical(|ui| {
+                            ui.spacing_mut().item_spacing.y = 1.0;
+                            ui.horizontal(|ui| {
+                                ui.spacing_mut().item_spacing.x = 0.0;
+                                ui.label(
+                                    RichText::new("Volt")
+                                        .font(egui::FontId::proportional(21.5))
+                                        .strong()
+                                        .color(if p.is_dark { Color32::WHITE } else { p.text }),
+                                );
+                                ui.label(
+                                    RichText::new("Opt")
+                                        .font(egui::FontId::proportional(21.5))
+                                        .strong()
+                                        .color(Color32::from_rgb(0xFA, 0xCC, 0x15)),
+                                );
+                            });
+                            ui.label(
+                                RichText::new("LAPTOP PERFORMANCE SUITE")
+                                    .size(9.0)
+                                    .strong()
+                                    .color(p.muted),
+                            );
+                        });
+                    });
+
+                    ui.add_space(16.0);
+
+                    let footer_reserve = if self.is_admin { 76.0 } else { 112.0 };
+                    egui::ScrollArea::vertical()
+                        .max_height((ui.available_height() - footer_reserve).max(160.0))
+                        .show(ui, |ui| {
+                            let groups: &[(&str, &[NavView])] = &[
+                                ("MAIN", &[NavView::Dashboard, NavView::Monitor, NavView::Audit]),
+                                ("GAMING", &[NavView::Gaming, NavView::Benchmarks]),
+                                (
+                                    "OPTIMIZATION",
+                                    &[
+                                        NavView::Tweaks,
+                                        NavView::RamBooster,
+                                        NavView::Startup,
+                                        NavView::Cleaner,
+                                        NavView::Processes,
+                                    ],
+                                ),
+                                ("HARDWARE", &[NavView::Hardware, NavView::Network, NavView::Storage]),
+                                (
+                                    "SYSTEM & SECURITY",
+                                    &[
+                                        NavView::Security,
+                                        NavView::Drivers,
+                                        NavView::Restore,
+                                        NavView::Tools,
+                                        NavView::Settings,
+                                    ],
+                                ),
+                            ];
+
+                            for (gtitle, items) in groups {
+                                ui.label(
+                                    RichText::new(*gtitle)
+                                        .size(9.5)
+                                        .strong()
+                                        .color(with_alpha(p.muted, 175)),
+                                );
+                                ui.add_space(5.0);
+                                for &view in *items {
+                                    let active = self.nav == view;
+                                    let (row_rect, resp) = ui.allocate_exact_size(
+                                        Vec2::new(ui.available_width().max(180.0), 33.0),
+                                        egui::Sense::click(),
+                                    );
+                                    resp.widget_info(|| {
+                                        egui::WidgetInfo::labeled(
+                                            egui::Role::Button,
+                                            true,
+                                            view.title(),
+                                        )
+                                    });
+                                    if resp.hovered() {
+                                        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+                                    }
+                                    let hov = ui.ctx().animate_bool_with_time(
+                                        egui::Id::unique(("vnav_h", view.title())),
+                                        resp.hovered() || resp.has_focus(),
+                                        0.12,
+                                    );
+                                    let fill = if active {
+                                        if p.is_dark {
+                                            Color32::from_rgb(0x23, 0x27, 0x3E)
+                                        } else {
+                                            with_alpha(p.sky, 34)
+                                        }
+                                    } else if hov > 0.01 {
+                                        with_alpha(p.raised, (hov * 185.0) as u8)
+                                    } else {
+                                        Color32::TRANSPARENT
+                                    };
+                                    ui.painter()
+                                        .rect_filled(row_rect, CornerRadius::same(11), fill);
+                                    if active || resp.has_focus() {
+                                        ui.painter().rect_stroke(
+                                            row_rect,
+                                            CornerRadius::same(11),
+                                            Stroke::new(
+                                                1.0,
+                                                if resp.has_focus() {
+                                                    p.accent
+                                                } else {
+                                                    with_alpha(p.border, 210)
+                                                },
+                                            ),
+                                            egui::StrokeKind::Inside,
+                                        );
+                                    }
+                                    let ico_col = if active {
+                                        if p.is_dark { Color32::WHITE } else { p.primary }
+                                    } else {
+                                        p.muted
+                                    };
+                                    let ico_rect = egui::Rect::from_center_size(
+                                        egui::Pos2::new(row_rect.left() + 18.0, row_rect.center().y),
+                                        Vec2::splat(14.5),
+                                    );
+                                    icons::paint_icon_at(ui.painter(), ico_rect, view.icon(), ico_col);
+                                    ui.painter().text(
+                                        egui::Pos2::new(row_rect.left() + 35.0, row_rect.center().y),
+                                        egui::Align2::LEFT_CENTER,
+                                        view.title(),
+                                        egui::FontId::proportional(13.0),
+                                        if active { p.text } else { p.muted },
+                                    );
+                                    if resp.clicked() {
+                                        self.on_nav_selected(view);
+                                    }
+                                    ui.add_space(2.0);
+                                }
+                                ui.add_space(10.0);
+                            }
+                        });
+
+                    ui.with_layout(egui::Layout::bottom_up(egui::Align::LEFT), |ui| {
+                        Frame::new()
+                            .fill(p.recessed)
+                            .stroke(Stroke::new(1.0, p.border))
+                            .corner_radius(CornerRadius::same(12))
+                            .inner_margin(Margin::same(10))
+                            .show(ui, |ui| {
+                                ui.set_width(ui.available_width());
+                                ui.label(
+                                    RichText::new(if self.backup_info.exists {
+                                        "● Verified Backup Ready"
+                                    } else {
+                                        "● Auto-Backup Active"
+                                    })
+                                    .size(10.5)
+                                    .color(if self.backup_info.exists {
+                                        p.success
+                                    } else {
+                                        p.accent
+                                    }),
+                                );
+                                ui.label(
+                                    RichText::new(if self.is_admin {
+                                        "● Administrator  •  v4.1"
+                                    } else {
+                                        "● Standard User  •  v4.1"
+                                    })
+                                    .size(10.5)
+                                    .color(if self.is_admin {
+                                        p.success
+                                    } else {
+                                        p.warning
+                                    }),
+                                );
+                                if !self.is_admin {
+                                    ui.add_space(6.0);
+                                    if studio_button(
+                                        ui,
+                                        "relaunch_admin",
+                                        Some(Icon::Shield),
+                                        "Relaunch as Admin",
+                                        p.warning,
+                                        false,
+                                        176.0,
+                                        28.0,
+                                        true,
+                                        p,
+                                        "Restart VoltOpt elevated so registry & power tweaks can be applied",
+                                    )
+                                    .clicked()
+                                    {
+                                        self.relaunch_as_admin(&ctx, p);
+                                    }
+                                }
+                            });
+                    });
                 });
+            });
+
+        // Detached Floating Rounded Main Content Container
+        egui::CentralPanel::default()
+            .frame(
+                Frame::new()
+                    .fill(Color32::TRANSPARENT)
+                    .inner_margin(Margin {
+                        left: 6,
+                        right: 14,
+                        top: 8,
+                        bottom: 14,
+                    }),
+            )
+            .show(ui, |ui| {
+                floating_shell_frame(p)
+                    .inner_margin(Margin::symmetric(24, 20))
+                    .show(ui, |ui| {
+                        ui.set_height(ui.available_height());
+                        ui.set_width(ui.available_width());
+
+                        // Crisp Page Heading + Subtitle directly inside main floating card
+                        ui.label(
+                            RichText::new(self.nav.title())
+                                .font(sora_font(23.0))
+                                .strong()
+                                .color(p.text),
+                        );
+                        ui.add_space(3.0);
+                        ui.label(
+                            RichText::new(self.nav.subtitle())
+                                .size(12.5)
+                                .color(p.muted),
+                        );
+                        ui.add_space(14.0);
+
+                        // Scrollable main content area pinned above the bottom terminal console dock
+                        let dock_h = 84.0;
+                        let body_h = (ui.available_height() - dock_h).max(200.0);
+                        ui.allocate_ui_with_layout(
+                            Vec2::new(ui.available_width(), body_h),
+                            egui::Layout::top_down(egui::Align::LEFT),
+                            |ui| {
+                                egui::ScrollArea::vertical()
+                                    .max_height(body_h)
+                                    .auto_shrink([false, false])
+                                    .show(ui, |ui| match self.nav {
+                                        NavView::Dashboard => self.render_dashboard(ui, p),
+                                        NavView::Monitor => self.render_monitor(ui, p),
+                                        NavView::Audit => self.render_audit(ui, p),
+                                        NavView::Gaming => self.render_gaming(ui, p),
+                                        NavView::Benchmarks => self.render_benchmarks(ui, p),
+                                        NavView::Tweaks => self.render_tweaks(ui, p),
+                                        NavView::RamBooster => self.render_ram(ui, p),
+                                        NavView::Startup => self.render_startup(ui, p),
+                                        NavView::Cleaner => self.render_cleaner(ui, p),
+                                        NavView::Processes => self.render_processes(ui, p),
+                                        NavView::Hardware => self.render_hardware(ui, p),
+                                        NavView::Network => self.render_network(ui, p),
+                                        NavView::Storage => self.render_storage(ui, p),
+                                        NavView::Security => self.render_security(ui, p),
+                                        NavView::Drivers => self.render_drivers(ui, p),
+                                        NavView::Restore => self.render_restore(ui, p),
+                                        NavView::Tools => self.render_tools(ui, p),
+                                        NavView::Settings => self.render_settings(ui, p),
+                                    });
+                            },
+                        );
+
+                        ui.add_space(10.0);
+                        // Bottom Recessed Monospace Activity Terminal + Contextual Action Pill
+                        let mut trigger_undo = false;
+                        let dock_w = ui.available_width();
+                        egui::Sides::new().shrink_left().show(
+                            ui,
+                            |ui| {
+                                ui.set_max_width((dock_w - 196.0).max(200.0));
+                                paint_terminal_box(ui, &self.activity_log, p);
+                            },
+                            |ui| {
+                                ui.add_space(4.0);
+                                if studio_button(
+                                    ui,
+                                    "dock_undo",
+                                    Some(Icon::Restore),
+                                    "Review & Undo",
+                                    p.danger,
+                                    true,
+                                    172.0,
+                                    40.0,
+                                    is_idle,
+                                    p,
+                                    "Inspect live diff vs. backup and selectively restore settings",
+                                )
+                                .clicked()
+                                {
+                                    trigger_undo = true;
+                                }
+                            },
+                        );
+                        if trigger_undo {
+                            if let Some(prof) = self.profile.clone() {
+                                self.spawn_job("Computing backup diff...", move |tx| {
+                                    let _ = tx.send(WorkerMsg::UndoDiff(compute_undo_diff(&prof)));
+                                });
+                            }
+                        }
+                    });
             });
 
         // Modals
@@ -2222,8 +2491,10 @@ impl VoltOptApp {
                 }
             });
             ui.add_space(10.0);
-            ui.horizontal_wrapped(|ui| {
-                for cat in [
+            if let Some(cat) = segmented_tabs(
+                ui,
+                "tweak_cats",
+                &[
                     "All",
                     "CPU & Power",
                     "GPU & Gaming",
@@ -2231,10 +2502,12 @@ impl VoltOptApp {
                     "Network",
                     "System & Bloat",
                     "Advanced",
-                ] {
-                    ui.selectable_value(&mut self.tweak_category, cat.into(), cat);
-                }
-            });
+                ],
+                &self.tweak_category,
+                p,
+            ) {
+                self.tweak_category = cat.into();
+            }
         });
 
         ui.add_space(12.0);
@@ -2596,6 +2869,12 @@ impl VoltOptApp {
                     .color(p.accent),
                 );
                 ui.add_space(10.0);
+                paint_table_header(
+                    ui,
+                    &[("Category", 0.56), ("Files", 0.22), ("Size", 0.22)],
+                    p,
+                );
+                ui.add_space(6.0);
                 for cat in &rep.categories {
                     let mut checked = self.clean_selected.contains(&cat.id);
                     if ui
@@ -3047,6 +3326,12 @@ impl VoltOptApp {
         let q = self.driver_search.to_lowercase();
         card_frame(p).show(ui, |ui| {
             ui.set_width(ui.available_width());
+            paint_table_header(
+                ui,
+                &[("Class & Driver Name", 0.58), ("Manufacturer", 0.24), ("Version", 0.18)],
+                p,
+            );
+            ui.add_space(6.0);
             for d in self
                 .drivers
                 .iter()
@@ -3635,8 +3920,9 @@ fn main() -> eframe::Result<()> {
 
     let mut viewport = egui::ViewportBuilder::default()
         .with_title("VoltOpt — Windows PC & Gaming Optimizer")
-        .with_inner_size([1240.0, 800.0])
-        .with_min_inner_size([960.0, 620.0]);
+        .with_decorations(false)
+        .with_inner_size([1260.0, 820.0])
+        .with_min_inner_size([960.0, 640.0]);
     if let Some(icon) = load_window_icon() {
         viewport = viewport.with_icon(icon);
     }
